@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Kualitas Udara - AeroPredict</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            animation: backgroundShift 20s ease-in-out infinite;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navbar */
+        .navbar {
+            position: sticky;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2c5282 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            height: 80px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(30,60,114,0.15);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: #2c5aa0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(44, 90, 160, 0.3);
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .logo-icon::before {
+            content: '🌍';
+            font-size: 24px;
+            z-index: 2;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-main {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .logo-tagline {
+            font-size: 0.7rem;
+            font-weight: 400;
+            opacity: 0.8;
+            margin-top: -2px;
+        }
+
+        .navbar {
+            color: #fff;
+        }
+
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex: 1;
+            justify-content: center;
+            margin: 0 32px;
+        }
+
+        .navbar nav a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .navbar nav a:hover {
+            color: #ffe600;
+            background: rgba(255, 230, 0, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .navbar nav a.active {
+            color: #ffe600;
+            background: rgba(255, 230, 0, 0.15);
+        }
+
+        .navbar .cta {
+            background: linear-gradient(135deg, #ffe600 0%, #ffd700 100%);
+            color: #1e3c72;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 24px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(255, 230, 0, 0.3);
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        .navbar .cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 230, 0, 0.4);
+        }
+
+        /* Back Button */
+        .back-btn {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        /* Header Section */
+        .header-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            padding: 40px;
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .city-header {
+            margin-bottom: 30px;
+        }
+
+        .breadcrumb {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        .city-name {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .city-subtitle {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* AQI Main Card */
+        .aqi-main-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .aqi-main-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="2" fill="rgba(255,255,255,0.1)"/></svg>') repeat;
+            animation: float 20s linear infinite;
+        }
+
+        .aqi-content {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .aqi-left {
+            flex: 1;
+        }
+
+        .aqi-number {
+            font-size: 4rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .aqi-status {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            opacity: 0.9;
+        }
+
+        .aqi-details {
+            font-size: 1rem;
+            opacity: 0.8;
+            line-height: 1.6;
+        }
+
+        .aqi-right {
+            text-align: center;
+        }
+
+        .weather-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .weather-item {
+            text-align: center;
+        }
+
+        .weather-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .weather-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        /* Data Attribution */
+        .data-attribution {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .attribution-text {
+            font-size: 14px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .attribution-text a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .attribution-text a:hover {
+            color: #764ba2;
+        }
+
+        /* Forecast Sections */
+        .forecast-section {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            padding: 40px;
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title i {
+            color: #667eea;
+        }
+
+        /* Hourly Forecast */
+        .hourly-forecast {
+            overflow-x: auto;
+            padding: 20px 0;
+        }
+
+        .hourly-grid {
+            display: flex;
+            gap: 16px;
+            min-width: max-content;
+        }
+
+        .hourly-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            min-width: 80px;
+            transition: all 0.3s ease;
+        }
+
+        .hourly-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .hourly-time {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .hourly-aqi {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .hourly-weather {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .hourly-temp {
+            font-size: 14px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        /* Daily Forecast */
+        .daily-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+
+        .daily-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .daily-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .daily-day {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .daily-aqi {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            display: inline-block;
+        }
+
+        .daily-weather {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .daily-temp {
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .daily-temp-low {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .rain-chance {
+            font-size: 12px;
+            color: #2196F3;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* Pollutants Section */
+        .pollutants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .pollutant-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .pollutant-item:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .pollutant-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .pollutant-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .pollutant-indicator {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4CAF50;
+        }
+
+        .pollutant-description {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 16px;
+        }
+
+        .pollutant-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .pollutant-unit {
+            font-size: 14px;
+            color: #666;
+            margin-left: 4px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                height: auto;
+                padding: 16px;
+                gap: 16px;
+            }
+
+            .navbar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 12px;
+                margin: 0;
+            }
+
+            .navbar nav a {
+                font-size: 0.85rem;
+                padding: 6px 10px;
+            }
+
+            .back-btn {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                z-index: 1001;
+            }
+
+            .main-container {
+                margin: 20px auto;
+                padding: 0 16px;
+            }
+
+            .header-section, .forecast-section {
+                padding: 24px;
+            }
+
+            .city-name {
+                font-size: 2rem;
+            }
+
+            .aqi-main-card {
+                padding: 24px;
+            }
+
+            .aqi-content {
+                flex-direction: column;
+                gap: 24px;
+                text-align: center;
+            }
+
+            .aqi-number {
+                font-size: 3rem;
+            }
+
+            .weather-details {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+
+            .daily-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+
+            .pollutants-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hourly-grid {
+                gap: 12px;
+            }
+
+            .hourly-item {
+                min-width: 70px;
+                padding: 12px;
+            }
+
+            .daily-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <div class="navbar">
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            <div class="logo">
+                <div class="logo-main">AeroPredict</div>
+                <div class="logo-tagline">Intelligent Air Quality Solutions</div>
+            </div>
+        </div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="Healty.html">Healthy</a>
+            <a href="AirQuality.html" class="active">Air Quality</a>
+            <a href="ChatBot.html">ChatBot</a>
+            <a href="About Us.html">About Us</a>
+            <a href="News.html">News</a>
+        </nav>
+        <a href="index.html" class="cta">
+            <i class="fas fa-home"></i> Back to Home
+        </a>
+    </div>
+
+    <!-- Back Button -->
+    <button class="back-btn" onclick="goBack()">
+        <i class="fas fa-arrow-left"></i> Kembali ke Peta
+    </button>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Header Section -->
+        <div class="header-section">
+            <div class="city-header">
+                <div class="breadcrumb" id="breadcrumb">Indonesia / Loading...</div>
+                <h1 class="city-name" id="cityName">Loading...</h1>
+                <p class="city-subtitle" id="citySubtitle">Memuat informasi kualitas udara...</p>
+            </div>
+        </div>
+
+        <!-- AQI Main Card -->
+        <div class="aqi-main-card" id="aqiCard">
+            <div class="aqi-content">
+                <div class="aqi-left">
+                    <div class="aqi-number" id="aqiNumber">--</div>
+                    <div class="aqi-status" id="aqiStatus">Loading...</div>
+                    <div class="aqi-details" id="aqiDetails">
+                        Polutan utama: PM2.5 • -- μg/m³<br>
+                        Data terakhir: --:-- WIB
+                    </div>
+                </div>
+                <div class="aqi-right">
+                    <div class="weather-icon" id="weatherIcon">☁️</div>
+                    <div class="weather-details">
+                        <div class="weather-item">
+                            <div class="weather-value" id="temperature">--°</div>
+                            <div class="weather-label">Suhu</div>
+                        </div>
+                        <div class="weather-item">
+                            <div class="weather-value" id="windSpeed">-- km/h</div>
+                            <div class="weather-label">Angin</div>
+                        </div>
+                        <div class="weather-item">
+                            <div class="weather-value" id="humidity">--%</div>
+                            <div class="weather-label">Kelembaban</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Attribution -->
+        <div class="data-attribution">
+            <div class="attribution-text">
+                <span>→</span> Data dari 
+                <a href="https://www.bmkg.go.id/kualitas-udara/pm25" target="_blank">BMKG Indonesia</a> & 
+                <a href="https://www.iqair.com/id/world-air-quality" target="_blank">IQAir</a>
+                <span id="globalRanking"></span>
+            </div>
+        </div>
+
+        <!-- Hourly Forecast -->
+        <div class="forecast-section">
+            <h2 class="section-title">
+                <i class="fas fa-clock"></i> Prakiraan per jam
+            </h2>
+            <div class="hourly-forecast">
+                <div class="hourly-grid" id="hourlyGrid">
+                    <!-- Hourly items will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Forecast -->
+        <div class="forecast-section">
+            <h2 class="section-title">
+                <i class="fas fa-calendar-alt"></i> Prakiraan setiap hari
+            </h2>
+            <div class="daily-grid" id="dailyGrid">
+                <!-- Daily items will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Air Pollutants -->
+        <div class="forecast-section">
+            <h2 class="section-title">
+                <i class="fas fa-wind"></i> Polutan udara
+            </h2>
+            <div class="pollutants-grid" id="pollutantsGrid">
+                <!-- Pollutant items will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get city data from URL parameters
+        function getCityDataFromURL() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const cityData = {
+                name: urlParams.get('name') || 'Jakarta (Kemayoran)',
+                aqi: parseInt(urlParams.get('aqi')) || 134,
+                pm25: parseInt(urlParams.get('pm25')) || 70,
+                status: urlParams.get('status') || 'Tidak Sehat',
+                lat: parseFloat(urlParams.get('lat')) || -6.2088,
+                lon: parseFloat(urlParams.get('lon')) || 106.8456
+            };
+            return cityData;
+        }
+
+        // Generate weather data
+        function generateWeatherData() {
+            return {
+                temp: Math.floor(Math.random() * 8) + 25, // 25-32°C
+                wind: (Math.random() * 15 + 5).toFixed(1), // 5-20 km/h
+                humidity: Math.floor(Math.random() * 20) + 60 // 60-80%
+            };
+        }
+
+        // Generate hourly forecast
+        function generateHourlyForecast(baseAqi) {
+            const forecast = [];
+            for (let i = 0; i < 14; i++) {
+                const hour = new Date();
+                hour.setHours(hour.getHours() + i);
+                const hourStr = i === 0 ? 'Sekarang' : hour.getHours().toString().padStart(2, '0') + ':00';
+                const aqi = Math.max(40, Math.min(120, baseAqi + Math.floor(Math.random() * 20 - 10)));
+                const tempHour = Math.floor(Math.random() * 6) + 26; // 26-31°C
+                
+                forecast.push({
+                    hour: hourStr,
+                    aqi: aqi,
+                    temp: tempHour,
+                    weather: Math.random() > 0.3 ? '☁️' : '🌧️'
+                });
+            }
+            return forecast;
+        }
+
+        // Generate daily forecast
+        function generateDailyForecast(baseAqi) {
+            const days = ['Hari ini', 'Besok', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum'];
+            const forecast = [];
+            
+            for (let i = 0; i < 7; i++) {
+                const aqi = Math.max(40, Math.min(120, baseAqi + Math.floor(Math.random() * 20 - 10)));
+                const tempHigh = Math.floor(Math.random() * 6) + 28; // 28-33°C
+                const tempLow = Math.floor(Math.random() * 6) + 24; // 24-29°C
+                const rainChance = Math.floor(Math.random() * 50); // 0-50%
+                
+                forecast.push({
+                    day: days[i],
+                    aqi: aqi,
+                    tempHigh: tempHigh,
+                    tempLow: tempLow,
+                    rainChance: rainChance,
+                    weather: rainChance > 30 ? '🌧️' : '☁️'
+                });
+            }
+            return forecast;
+        }
+
+        // Get AQI color
+        function getAQIColor(aqi) {
+            if (aqi <= 50) return '#4CAF50';
+            if (aqi <= 100) return '#FFC107';
+            if (aqi <= 150) return '#FF9800';
+            return '#F44336';
+        }
+
+        // Get AQI status
+        function getAQIStatus(aqi) {
+            if (aqi <= 50) return 'Baik';
+            if (aqi <= 100) return 'Sedang';
+            if (aqi <= 150) return 'Tidak Sehat';
+            return 'Sangat Tidak Sehat';
+        }
+
+        // Update page content
+        function updatePageContent() {
+            const cityData = getCityDataFromURL();
+            const weatherData = generateWeatherData();
+            const hourlyForecast = generateHourlyForecast(cityData.aqi);
+            const dailyForecast = generateDailyForecast(cityData.aqi);
+            
+            // Update header
+            document.getElementById('breadcrumb').textContent = `Indonesia / ${cityData.name}`;
+            document.getElementById('cityName').textContent = cityData.name;
+            document.getElementById('citySubtitle').textContent = 
+                `Indeks kualitas udara (AQI+) dan polusi udara PM2.5 • ${Math.floor(Math.random() * 200) + 50} Pengikut • ${new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})}, ${new Date().toLocaleDateString('id-ID', {day: '2-digit', month: 'short'})}`;
+            
+            // Update AQI card
+            document.getElementById('aqiNumber').textContent = cityData.aqi;
+            document.getElementById('aqiStatus').textContent = getAQIStatus(cityData.aqi);
+            document.getElementById('aqiDetails').innerHTML = 
+                `Polutan utama: PM2.5 • ${cityData.pm25} μg/m³<br>Data terakhir: ${new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit'})} WIB`;
+            
+            // Update weather
+            document.getElementById('temperature').textContent = `${weatherData.temp}°`;
+            document.getElementById('windSpeed').textContent = `${weatherData.wind} km/h`;
+            document.getElementById('humidity').textContent = `${weatherData.humidity}%`;
+            
+            // Update AQI card background color
+            const aqiColor = getAQIColor(cityData.aqi);
+            document.getElementById('aqiCard').style.background = `linear-gradient(135deg, ${aqiColor} 0%, ${aqiColor}dd 100%)`;
+            
+            // Update global ranking
+            if (cityData.name.includes('Jakarta')) {
+                document.getElementById('globalRanking').innerHTML = ` • Ranking global: Jakarta #3 kota paling berpolusi (AQI ${cityData.aqi})`;
+            }
+            
+            // Update hourly forecast
+            const hourlyGrid = document.getElementById('hourlyGrid');
+            hourlyGrid.innerHTML = hourlyForecast.map(forecast => `
+                <div class="hourly-item">
+                    <div class="hourly-time">${forecast.hour}</div>
+                    <div class="hourly-aqi" style="background: ${getAQIColor(forecast.aqi)}">${forecast.aqi}</div>
+                    <div class="hourly-weather">${forecast.weather}</div>
+                    <div class="hourly-temp">${forecast.temp}°</div>
+                </div>
+            `).join('');
+            
+            // Update daily forecast
+            const dailyGrid = document.getElementById('dailyGrid');
+            dailyGrid.innerHTML = dailyForecast.map(forecast => `
+                <div class="daily-item">
+                    <div class="daily-day">${forecast.day}</div>
+                    <div class="daily-aqi" style="background: ${getAQIColor(forecast.aqi)}">${forecast.aqi}</div>
+                    <div class="daily-weather">${forecast.weather}</div>
+                    <div class="daily-temp">${forecast.tempHigh}°</div>
+                    <div class="daily-temp-low">${forecast.tempLow}°</div>
+                    ${forecast.rainChance > 30 ? `<div class="rain-chance">${forecast.rainChance}% hujan</div>` : ''}
+                </div>
+            `).join('');
+            
+            // Update pollutants
+            const pollutantsGrid = document.getElementById('pollutantsGrid');
+            const pm25Color = cityData.pm25 <= 15.5 ? '#4CAF50' : cityData.pm25 <= 55.4 ? '#FFC107' : cityData.pm25 <= 150.4 ? '#FF9800' : '#F44336';
+            const pm10 = (cityData.pm25 * 1.3).toFixed(1);
+            
+            pollutantsGrid.innerHTML = `
+                <div class="pollutant-item">
+                    <div class="pollutant-header">
+                        <div class="pollutant-name">PM2.5</div>
+                        <div class="pollutant-indicator" style="background: ${pm25Color}"></div>
+                    </div>
+                    <div class="pollutant-description">Fine particles (≤ 2.5 µm)</div>
+                    <div class="pollutant-value">
+                        ${cityData.pm25}
+                        <span class="pollutant-unit">μg/m³</span>
+                    </div>
+                </div>
+                <div class="pollutant-item">
+                    <div class="pollutant-header">
+                        <div class="pollutant-name">PM10</div>
+                        <div class="pollutant-indicator" style="background: #4CAF50"></div>
+                    </div>
+                    <div class="pollutant-description">Coarse particles (≤ 10 µm)</div>
+                    <div class="pollutant-value">
+                        ${pm10}
+                        <span class="pollutant-unit">μg/m³</span>
+                    </div>
+                </div>
+                <div class="pollutant-item">
+                    <div class="pollutant-header">
+                        <div class="pollutant-name">NO2</div>
+                        <div class="pollutant-indicator" style="background: #4CAF50"></div>
+                    </div>
+                    <div class="pollutant-description">Nitrogen Dioxide</div>
+                    <div class="pollutant-value">
+                        ${Math.floor(Math.random() * 20 + 10)}
+                        <span class="pollutant-unit">μg/m³</span>
+                    </div>
+                </div>
+                <div class="pollutant-item">
+                    <div class="pollutant-header">
+                        <div class="pollutant-name">O3</div>
+                        <div class="pollutant-indicator" style="background: #4CAF50"></div>
+                    </div>
+                    <div class="pollutant-description">Ozone</div>
+                    <div class="pollutant-value">
+                        ${Math.floor(Math.random() * 30 + 20)}
+                        <span class="pollutant-unit">μg/m³</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Go back function
+        function goBack() {
+            window.history.back();
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            updatePageContent();
+            
+            // Update data every 5 minutes
+            setInterval(updatePageContent, 5 * 60 * 1000);
+        });
+    </script>
+</body>
+</html>

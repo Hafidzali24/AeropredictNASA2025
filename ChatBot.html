@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroPredict - ChatBot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            animation: backgroundShift 20s ease-in-out infinite;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #1e3c72 0%, #2c5282 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            height: 80px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(30,60,114,0.15);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: #2c5aa0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(44, 90, 160, 0.3);
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .logo-icon::before {
+            content: '🌍';
+            font-size: 24px;
+            z-index: 2;
+        }
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-main {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: white;
+        }
+
+        .logo-tagline {
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.8);
+            font-weight: 400;
+        }
+
+        .navbar nav {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .navbar nav a {
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .navbar nav a:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-1px);
+        }
+
+        .navbar nav a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        .cta {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 120px 20px 60px 20px;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .hero-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #ffe600 0%, #ffb800 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 4px 20px rgba(255, 230, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: rgba(255,255,255,0.9);
+            font-weight: 400;
+        }
+
+        .description {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.8);
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Splash Screen Styles */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            transition: opacity 0.5s ease;
+        }
+
+        .splash-content {
+            text-align: center;
+            max-width: 400px;
+            padding: 20px;
+        }
+
+        .splash-logo {
+            margin-bottom: 30px;
+        }
+
+        .splash-logo-icon {
+            width: 120px;
+            height: 120px;
+            background: #2c5aa0;
+            border-radius: 50%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .splash-logo-icon::before {
+            content: '🌍';
+            font-size: 60px;
+        }
+
+        .splash-logo-icon::after {
+            content: '';
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border: 3px solid #2c5aa0;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(25deg);
+            opacity: 0.6;
+            animation: rotate 10s linear infinite;
+        }
+
+        .splash-title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #2c5aa0;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .splash-subtitle {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .splash-description {
+            font-size: 1rem;
+            color: #888;
+            font-weight: 400;
+        }
+
+        /* Chat Interface Styles */
+        .chat-interface {
+            position: fixed;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 1000;
+        }
+
+        .chat-container {
+            max-width: 500px;
+            margin: 0 auto;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .chat-header {
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 40px;
+            position: relative;
+        }
+        
+        
+        @keyframes baseGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 3px 6px rgba(135, 206, 235, 0.5),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                    0 0 12px rgba(135, 206, 235, 0.4);
+            }
+            50% { 
+                box-shadow: 
+                    0 3px 8px rgba(135, 206, 235, 0.7),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+                    0 0 20px rgba(135, 206, 235, 0.6);
+            }
+        }
+        
+        @keyframes signalWave1 {
+            0%, 100% { 
+                opacity: 1;
+                transform: translateX(-50%) scaleY(1);
+            }
+            50% { 
+                opacity: 0.7;
+                transform: translateX(-50%) scaleY(1.2);
+            }
+        }
+        
+        @keyframes signalWave2 {
+            0%, 100% { 
+                opacity: 0.8;
+                transform: translateX(-50%) rotate(20deg) scaleY(1);
+            }
+            50% { 
+                opacity: 0.5;
+                transform: translateX(-50%) rotate(20deg) scaleY(1.3);
+            }
+        }
+        
+        @keyframes deviceGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 6px 12px rgba(0, 0, 0, 0.5),
+                    0 2px 6px rgba(0, 0, 0, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            }
+            50% { 
+                box-shadow: 
+                    0 6px 16px rgba(0, 0, 0, 0.7),
+                    0 2px 8px rgba(0, 0, 0, 0.5),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            }
+        }
+        
+        @keyframes screenPulse {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 8px rgba(76, 175, 80, 0.9),
+                    0 0 16px rgba(76, 175, 80, 0.4),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 12px rgba(76, 175, 80, 1),
+                    0 0 24px rgba(76, 175, 80, 0.6),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            }
+        }
+        
+        @keyframes iconGlow {
+            0%, 100% { 
+                text-shadow: 
+                    0 0 3px rgba(255, 215, 0, 0.9),
+                    0 0 6px rgba(255, 215, 0, 0.5);
+            }
+            50% { 
+                text-shadow: 
+                    0 0 5px rgba(255, 215, 0, 1),
+                    0 0 10px rgba(255, 215, 0, 0.7);
+            }
+        }
+        
+        @keyframes barsGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 4px rgba(76, 175, 80, 0.6),
+                    0 0 8px rgba(76, 175, 80, 0.3);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 6px rgba(76, 175, 80, 0.8),
+                    0 0 12px rgba(76, 175, 80, 0.5);
+            }
+        }
+        
+        @keyframes mascotThinking {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.05) rotate(5deg); }
+        }
+        
+        @keyframes mascotHappy {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes mascotWarning {
+            0%, 100% { transform: translateX(0px); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+        
+        @keyframes mascotSpeaking {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* Mascot Tooltip */
+        .mascot-tooltip {
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .ai-mascot:hover .mascot-tooltip {
+            opacity: 1;
+        }
+        
+        /* Mascot Status Indicator */
+        .mascot-status {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            border: 2px solid white;
+            background: #4CAF50;
+            animation: statusPulse 2s ease-in-out infinite;
+        }
+        
+        .mascot-status.offline {
+            background: #9E9E9E;
+        }
+        
+        @keyframes statusPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+
+        .chat-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-logo-icon {
+            width: 40px;
+            height: 40px;
+            background: #2c5aa0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .chat-logo-icon::before {
+            content: '🌍';
+            font-size: 20px;
+        }
+
+        .chat-logo-text {
+            font-size: 1rem;
+            color: #2c5aa0;
+            font-weight: 600;
+        }
+
+        .chat-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .sparkle-icons {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .sparkle-icons span {
+            font-size: 2rem;
+            animation: sparkle 2s ease-in-out infinite;
+        }
+
+        .sparkle-icons span:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .sparkle-icons span:nth-child(3) {
+            animation-delay: 1s;
+        }
+
+        .chat-prompt {
+            font-size: 1.5rem;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 40px;
+        }
+
+        /* Chat Messages */
+        .message {
+            margin-bottom: 15px;
+            width: 100%;
+            display: flex;
+        }
+
+        .user-message {
+            justify-content: flex-end;
+        }
+
+        .ai-message {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .user-bubble {
+            background: #2c5aa0;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .ai-bubble {
+            background: #f0f0f0;
+            color: #333;
+            border-bottom-left-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .ai-avatar {
+            font-size: 1.2rem;
+            margin-top: 2px;
+        }
+
+        .message-text {
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .typing-dots {
+            background: #f0f0f0;
+            padding: 12px 16px;
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #999;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-dots span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding: 20px 0;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #eee;
+            border-radius: 25px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #2c5aa0;
+        }
+
+        .send-button {
+            width: 50px;
+            height: 50px;
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .send-button:hover {
+            background: #1e3a5f;
+            transform: scale(1.05);
+        }
+
+        @keyframes sparkle {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+
+        @keyframes rotate {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0 20px;
+                height: 70px;
+            }
+
+            .logo-container {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+
+            .logo-icon::before {
+                font-size: 20px;
+            }
+
+            .logo-main {
+                font-size: 1.5rem;
+            }
+
+            .logo-tagline {
+                font-size: 0.6rem;
+            }
+
+            .navbar nav {
+                gap: 16px;
+            }
+
+            .navbar nav a {
+                font-size: 0.9rem;
+                padding: 6px 12px;
+            }
+
+            .cta {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+            }
+
+            .chat-interface {
+                top: 70px;
+            }
+
+            .chat-container {
+                padding: 15px;
+            }
+
+            .splash-logo-icon {
+                width: 100px;
+                height: 100px;
+            }
+
+            .splash-logo-icon::before {
+                font-size: 50px;
+            }
+
+            .splash-logo-icon::after {
+                width: 120px;
+                height: 120px;
+            }
+
+            .splash-title {
+                font-size: 2.5rem;
+            }
+
+            .splash-subtitle {
+                font-size: 1rem;
+            }
+
+            .splash-description {
+                font-size: 0.9rem;
+            }
+
+            .chat-prompt {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            <div class="logo">
+                <div class="logo-main">AeroPredict</div>
+                <div class="logo-tagline">Intelligent Air Quality Solutions</div>
+            </div>
+        </div>
+        
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="Healty.html">Healthy</a>
+            <a href="AirQuality.html">Air Quality</a>
+            <a href="ChatBot.html" class="active">ChatBot</a>
+            <a href="About Us.html">About Us</a>
+            <a href="News.html">News</a>
+        </nav>
+        
+        
+        <button class="cta">
+            <i class="fas fa-robot"></i>
+            Start Chat
+        </button>
+    </div>
+    
+    <!-- Splash Screen -->
+    <div id="splashScreen" class="splash-screen">
+        <div class="splash-content">
+            <div class="splash-logo">
+                <div class="splash-logo-icon"></div>
+            </div>
+            <h1 class="splash-title">AeroPredict</h1>
+            <p class="splash-subtitle">Intelligent Air Quality Solutions</p>
+            <p class="splash-description">Assisted Chatbot</p>
+        </div>
+    </div>
+
+    <!-- Chat Interface -->
+    <div id="chatInterface" class="chat-interface" style="display: none;">
+        <div class="chat-container">
+            <div class="chat-header">
+                <div class="chat-logo">
+                    <div class="chat-logo-icon"></div>
+                    <span class="chat-logo-text">AeroPredict Intelligent Air Quality Solutions</span>
+                </div>
+                
+            </div>
+            
+            <div class="chat-content">
+                <div class="sparkle-icons">
+                    <span>✨</span>
+                    <span>✨</span>
+                    <span>✨</span>
+                </div>
+                <h2 class="chat-prompt">Ask Custom AI Assistant</h2>
+            </div>
+            
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Ask about air quality, programming, health, or other topics..." class="chat-input">
+                <button class="send-button" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Google Gemini AI Script - Direct Fetch API -->
+    <!-- <script src="https://unpkg.com/@google/generative-ai@0.21.0/dist/browser/index.js"></script> -->
+    
+    <script>
+        // Custom AI Chatbot - No External API Required
+        let customAI = {
+            isActive: true,
+            knowledge: {},
+            responses: {},
+            context: {}
+        };
+        
+        // Custom AI Knowledge Base
+        const aiKnowledge = {
+            // Air Quality & Environment
+            "kualitas udara": [
+                "Air quality is the condition of air in our surrounding environment that affects human health and other living beings.",
+                "Indikator utama kualitas udara termasuk PM2.5, PM10, NO2, O3, SO2, dan CO.",
+                "PM2.5 are fine particles with diameter less than 2.5 micrometers that are very harmful to health.",
+                "Menurut WHO, konsentrasi PM2.5 yang aman adalah di bawah 15 μg/m³ untuk rata-rata 24 jam.",
+                "Poor air quality can cause respiratory disorders, heart disease, and even cancer.",
+                "Berdasarkan data IQAir 2024, Jakarta menempati peringkat ke-3 kota paling berpolusi di dunia dengan AQI 153, setelah Delhi (168) dan Hanoi (156).",
+                "Indonesia termasuk dalam negara dengan kualitas udara yang perlu diperhatikan, terutama di kota-kota besar seperti Jakarta."
+            ],
+            "jakarta": [
+                "Jakarta menempati peringkat ke-3 kota paling berpolusi di dunia berdasarkan data IQAir 2024 dengan AQI 153.",
+                "Jakarta's air quality is in the 'Unhealthy for Sensitive Groups' category with AQI above 150.",
+                "Faktor utama polusi udara di Jakarta adalah emisi kendaraan bermotor, industri, dan aktivitas pembangunan.",
+                "Warga Jakarta disarankan menggunakan masker N95 saat beraktivitas di luar ruangan, terutama saat AQI tinggi.",
+                "Pemerintah DKI Jakarta telah mengimplementasikan berbagai program untuk mengurangi polusi udara seperti uji emisi kendaraan dan pembatasan kendaraan bermotor."
+            ],
+            "ranking kota": [
+                "Berdasarkan data IQAir 2024, 10 kota paling berpolusi di dunia: 1) Delhi (168), 2) Hanoi (156), 3) Jakarta (153), 4) Manila (131), 5) Kampala (124), 6) Tashkent (124), 7) Mexico City (109), 8) Addis Ababa (95), 9) Wuhan (94), 10) Hangzhou (94).",
+                "Kota-kota di Asia mendominasi peringkat kota paling berpolusi, dengan Delhi di India sebagai yang terburuk dengan AQI 168.",
+                "Jakarta sebagai ibu kota Indonesia menempati peringkat ke-3 dunia, menunjukkan urgensi penanganan polusi udara di Indonesia.",
+                "Kota-kota di Afrika seperti Kampala dan Addis Ababa juga memiliki masalah polusi udara yang serius.",
+                "Peringkat AQI ini berdasarkan pengukuran real-time dari ribuan stasiun monitoring di seluruh dunia."
+            ],
+            "ranking negara": [
+                "10 negara dengan kualitas udara terburuk 2024: 1) Chad (176), 2) Bangladesh (167), 3) Pakistan (164), 4) Democratic Republic of Congo (153), 5) India (138), 6) Tajikistan (128), 7) Nepal (119), 8) Uganda (115), 9) Rwanda (114), 10) Burundi (113).",
+                "Negara-negara di Asia Selatan dan Afrika memiliki masalah polusi udara yang paling serius.",
+                "India dengan populasi 1.4 miliar jiwa memiliki AQI rata-rata 138, menjadikannya salah satu negara paling berpolusi di dunia.",
+                "Chad di Afrika Tengah memiliki kualitas udara terburuk dengan AQI 176, jauh di atas ambang batas aman.",
+                "Bangladesh dan Pakistan juga termasuk negara dengan polusi udara ekstrem yang mengancam kesehatan penduduk."
+            ],
+            "kota terbersih": [
+                "10 kota dengan kualitas udara terbersih: 1) Oslo, Norway (8), 2) Honoka'a, USA (6), dan kota-kota lain dengan AQI di bawah 20.",
+                "Norway, khususnya Oslo, dikenal memiliki kualitas udara yang sangat baik berkat kebijakan lingkungan yang ketat.",
+                "Kota-kota di negara maju umumnya memiliki kualitas udara yang lebih baik karena regulasi emisi yang ketat.",
+                "Kota kecil dan pedesaan cenderung memiliki udara yang lebih bersih dibanding kota metropolitan.",
+                "Investasi dalam transportasi publik dan energi bersih berkontribusi pada kualitas udara yang baik."
+            ],
+            "negara terbersih": [
+                "10 negara dengan kualitas udara terbersih: 1) Bahamas (13), 2) Bermuda (14), 3) French Polynesia (14), 4) U.S. Virgin Islands (14), 5) Puerto Rico (15), 6) Montserrat (15), dan negara pulau lainnya.",
+                "Negara-negara kepulauan dan terpencil umumnya memiliki udara yang lebih bersih karena jauh dari sumber polusi industri.",
+                "Bahamas dengan AQI 13 menunjukkan kualitas udara yang sangat baik, jauh di bawah ambang batas aman WHO.",
+                "Kepulauan di Pasifik dan Karibia memiliki keuntungan geografis dengan udara laut yang bersih.",
+                "Populasi yang lebih kecil dan aktivitas industri terbatas berkontribusi pada udara yang lebih bersih."
+            ],
+            "polusi udara": [
+                "Polusi udara terjadi ketika ada kontaminan berbahaya di atmosfer yang dapat merugikan kesehatan manusia dan lingkungan.",
+                "Sumber utama polusi udara adalah kendaraan bermotor, industri, pembakaran sampah, dan aktivitas manusia lainnya.",
+                "Polusi udara dapat menyebabkan asma, bronkitis, penyakit jantung, stroke, dan bahkan kematian dini.",
+                "Anak-anak, lansia, dan penderita penyakit kronis paling rentan terhadap efek polusi udara.",
+                "Untuk mengurangi paparan polusi udara, gunakan masker N95, hindari aktivitas luar ruangan saat kualitas udara buruk, dan gunakan air purifier di dalam ruangan."
+            ],
+            "masker": [
+                "Masker N95 adalah jenis masker yang paling efektif untuk melindungi dari partikel halus seperti PM2.5.",
+                "Masker bedah biasa tidak cukup efektif untuk melindungi dari polusi udara PM2.5.",
+                "Masker harus dipakai dengan benar, menutupi hidung dan mulut, dan diganti secara berkala.",
+                "Masker N95 dapat menyaring hingga 95% partikel udara dengan ukuran 0.3 mikrometer atau lebih besar.",
+                "Berdasarkan penelitian IQAir, masker bedah mampu memblokir 80% partikel halus hingga ukuran 0.007 μg, namun efektivitasnya turun menjadi 63% karena kebocoran di sekitar masker.",
+                "Masker dengan katup ventilasi membuat bernapas lebih mudah dan mengurangi akumulasi CO2, namun tidak efektif untuk mencegah penyebaran virus karena keluaran pernapasan tidak tersaring.",
+                "Segel masker yang baik sangat penting - masker harus menutup rapat wajah dan terlihat tersedot saat terhirup untuk memastikan tidak ada kebocoran udara."
+            ],
+            "aqi": [
+                "AQI (Air Quality Index) adalah indikator kualitas udara dari 0-500 yang menunjukkan tingkat polusi udara.",
+                "Kategori AQI: 0-50 (Baik), 51-100 (Sedang), 101-150 (Tidak Sehat untuk Kelompok Sensitif), 151-200 (Tidak Sehat), 201-300 (Sangat Tidak Sehat), 301+ (Berbahaya).",
+                "Berdasarkan data IQAir 2024, Jakarta memiliki AQI 153 yang termasuk kategori 'Tidak Sehat untuk Kelompok Sensitif'.",
+                "Delhi di India memiliki AQI tertinggi yaitu 168, diikuti Hanoi (156) dan Jakarta (153).",
+                "AQI dihitung berdasarkan konsentrasi berbagai polutan seperti PM2.5, PM10, NO2, O3, SO2, dan CO.",
+                "AQI di atas 150 sudah berbahaya untuk kesehatan, terutama bagi anak-anak, lansia, dan penderita penyakit pernapasan."
+            ],
+            "iqair": [
+                "IQAir adalah platform global yang menyediakan data kualitas udara real-time dari ribuan stasiun monitoring di seluruh dunia.",
+                "IQAir memiliki 32,808 stasiun dari 17,564 kontributor yang memberikan data kualitas udara akurat dan terkini.",
+                "Platform IQAir menyediakan ranking kota dan negara berdasarkan kualitas udara, serta rekomendasi kesehatan berdasarkan tingkat polusi.",
+                "IQAir juga menyediakan produk monitor udara, pemurni udara, dan masker untuk membantu masyarakat melindungi diri dari polusi udara.",
+                "Data IQAir digunakan oleh pemerintah, peneliti, dan masyarakat umum untuk memahami dan mengatasi masalah polusi udara.",
+                "IQAir memberikan informasi tentang dampak polusi udara terhadap kesehatan dan cara melindungi diri dari paparan polutan berbahaya."
+            ],
+            
+            // Technology & Programming
+            "programming": [
+                "Programming adalah proses menulis, menguji, dan memelihara kode komputer untuk membuat aplikasi dan sistem.",
+                "Bahasa pemrograman populer termasuk JavaScript, Python, Java, C++, dan C#.",
+                "HTML adalah bahasa markup untuk membuat struktur halaman web, CSS untuk styling, dan JavaScript untuk interaktivitas.",
+                "Untuk belajar programming, mulailah dengan konsep dasar seperti variabel, fungsi, dan kondisi.",
+                "Praktik coding setiap hari adalah kunci untuk menjadi programmer yang handal."
+            ],
+            "website": [
+                "Website adalah kumpulan halaman web yang saling terhubung dan dapat diakses melalui internet.",
+                "Komponen utama website adalah HTML (struktur), CSS (penampilan), dan JavaScript (fungsi).",
+                "Untuk membuat website, Anda bisa menggunakan HTML editor seperti VS Code, Sublime Text, atau Notepad++.",
+                "Framework populer untuk web development termasuk React, Vue.js, Angular, dan Bootstrap.",
+                "Website yang baik harus responsive, cepat loading, dan user-friendly."
+            ],
+            "javascript": [
+                "JavaScript adalah bahasa pemrograman yang digunakan untuk membuat website interaktif.",
+                "JavaScript dapat berjalan di browser dan server (Node.js).",
+                "Fitur utama JavaScript termasuk functions, objects, arrays, dan event handling.",
+                "ES6+ menambahkan fitur modern seperti arrow functions, destructuring, dan async/await.",
+                "JavaScript sangat penting untuk frontend development dan sekarang juga populer untuk backend."
+            ],
+            
+            // General Knowledge
+            "machine learning": [
+                "Machine Learning adalah cabang dari Artificial Intelligence yang memungkinkan komputer belajar dari data tanpa diprogram secara eksplisit.",
+                "Ada tiga jenis utama ML: Supervised Learning, Unsupervised Learning, dan Reinforcement Learning.",
+                "Algoritma ML populer termasuk Linear Regression, Decision Trees, Neural Networks, dan Support Vector Machines.",
+                "Machine Learning digunakan dalam berbagai aplikasi seperti rekomendasi, pengenalan gambar, dan analisis prediktif.",
+                "Python adalah bahasa yang paling populer untuk Machine Learning dengan library seperti TensorFlow, PyTorch, dan Scikit-learn."
+            ],
+            "artificial intelligence": [
+                "Artificial Intelligence (AI) adalah teknologi yang memungkinkan mesin untuk melakukan tugas yang biasanya memerlukan kecerdasan manusia.",
+                "AI mencakup Machine Learning, Natural Language Processing, Computer Vision, dan Robotics.",
+                "Aplikasi AI termasuk asisten virtual, mobil otonom, diagnosis medis, dan rekomendasi produk.",
+                "AI dapat membantu meningkatkan efisiensi, mengurangi kesalahan, dan menciptakan solusi inovatif.",
+                "Perkembangan AI harus diimbangi dengan pertimbangan etika dan dampak sosial."
+            ],
+            
+            // Health & Lifestyle
+            "kesehatan": [
+                "Kesehatan adalah kondisi fisik, mental, dan sosial yang sejahtera, bukan hanya bebas dari penyakit.",
+                "Gaya hidup sehat meliputi pola makan seimbang, olahraga teratur, tidur cukup, dan manajemen stres.",
+                "Minum air putih 8 gelas per hari, makan buah dan sayur, dan hindari makanan olahan.",
+                "Olahraga minimal 30 menit per hari dapat meningkatkan kesehatan jantung dan kekebalan tubuh.",
+                "Stres kronis dapat melemahkan sistem kekebalan tubuh, jadi penting untuk mengelola stres dengan baik."
+            ],
+            "olahraga": [
+                "Olahraga teratur memiliki banyak manfaat untuk kesehatan fisik dan mental.",
+                "Jenis olahraga yang baik termasuk kardio (jogging, bersepeda), strength training, dan yoga.",
+                "Mulailah dengan intensitas ringan dan tingkatkan secara bertahap untuk menghindari cedera.",
+                "Olahraga dapat meningkatkan mood, mengurangi stres, dan meningkatkan kualitas tidur.",
+                "Konsultasikan dengan dokter sebelum memulai program olahraga baru, terutama jika Anda memiliki kondisi kesehatan tertentu."
+            ],
+            
+            // Technology & Science
+            "teknologi": [
+                "Teknologi adalah penerapan ilmu pengetahuan untuk memecahkan masalah praktis dalam kehidupan sehari-hari.",
+                "Perkembangan teknologi yang pesat telah mengubah cara kita hidup, bekerja, dan berkomunikasi.",
+                "Teknologi modern termasuk smartphone, internet, AI, blockchain, dan IoT.",
+                "Teknologi dapat membantu meningkatkan efisiensi, produktivitas, dan kualitas hidup manusia.",
+                "Penting untuk menggunakan teknologi secara bijak dan bertanggung jawab."
+            ],
+            "internet": [
+                "Internet adalah jaringan global yang menghubungkan komputer di seluruh dunia.",
+                "Internet memungkinkan pertukaran informasi, komunikasi, dan akses ke berbagai layanan online.",
+                "Web browser seperti Chrome, Firefox, dan Safari digunakan untuk mengakses internet.",
+                "Internet telah merevolusi cara kita berbelanja, belajar, bekerja, dan bersosialisasi.",
+                "Keamanan internet sangat penting - gunakan password yang kuat dan berhati-hati dengan informasi pribadi."
+            ],
+            "python": [
+                "Python adalah bahasa pemrograman yang populer karena mudah dipelajari dan digunakan.",
+                "Python digunakan untuk web development, data science, machine learning, dan automation.",
+                "Python memiliki syntax yang bersih dan mudah dibaca, membuatnya ideal untuk pemula.",
+                "Library populer Python termasuk NumPy, Pandas, Django, Flask, dan TensorFlow.",
+                "Python adalah pilihan yang bagus untuk memulai belajar programming."
+            ],
+            
+            // Education & Learning
+            "belajar": [
+                "Belajar adalah proses memperoleh pengetahuan, keterampilan, dan pemahaman baru.",
+                "Metode belajar yang efektif termasuk active learning, spaced repetition, dan practice testing.",
+                "Setiap orang memiliki gaya belajar yang berbeda - visual, auditory, atau kinesthetic.",
+                "Belajar sepanjang hayat adalah kunci untuk tetap relevan di dunia yang terus berubah.",
+                "Konsistensi dan dedikasi lebih penting daripada waktu belajar yang panjang."
+            ],
+            "pendidikan": [
+                "Pendidikan adalah proses pembelajaran yang terstruktur untuk mengembangkan pengetahuan dan keterampilan.",
+                "Pendidikan formal dan informal sama-sama penting untuk pengembangan diri.",
+                "Teknologi pendidikan telah membuka peluang belajar yang lebih luas dan fleksibel.",
+                "Pendidikan berkualitas adalah fondasi untuk kemajuan individu dan masyarakat.",
+                "Akses pendidikan yang merata adalah hak fundamental setiap manusia."
+            ],
+            
+            // Business & Career
+            "karir": [
+                "Karir adalah perjalanan profesional seseorang dalam dunia kerja sepanjang hidupnya.",
+                "Membangun karir yang sukses memerlukan perencanaan, dedikasi, dan pengembangan keterampilan terus-menerus.",
+                "Networking dan building relationship penting untuk kesuksesan karir.",
+                "Soft skills seperti komunikasi, leadership, dan problem solving sangat dihargai di tempat kerja.",
+                "Menyesuaikan diri dengan perubahan industri dan teknologi adalah kunci karir yang berkelanjutan."
+            ],
+            "bisnis": [
+                "Bisnis adalah aktivitas ekonomi yang melibatkan produksi dan penjualan barang atau jasa.",
+                "Perencanaan bisnis yang matang sangat penting untuk kesuksesan usaha.",
+                "Pemasaran, keuangan, dan operasional adalah pilar utama dalam menjalankan bisnis.",
+                "Inovasi dan adaptasi terhadap perubahan pasar adalah kunci keberlanjutan bisnis.",
+                "Teknologi digital telah mengubah cara bisnis beroperasi dan berinteraksi dengan pelanggan."
+            ],
+            
+            // Country-specific Air Quality Data from IQAir
+            "delhi": [
+                "Delhi di India menempati peringkat ke-1 sebagai kota paling berpolusi di dunia dengan AQI 168 berdasarkan data IQAir 2024.",
+                "Kualitas udara Delhi termasuk dalam kategori 'Tidak Sehat' yang berbahaya bagi semua kelompok umur.",
+                "Faktor utama polusi di Delhi adalah emisi kendaraan, industri, pembakaran sampah, dan debu konstruksi.",
+                "Pemerintah Delhi telah mengimplementasikan berbagai langkah seperti pembatasan kendaraan dan promosi transportasi publik.",
+                "Warga Delhi sangat disarankan menggunakan masker N95 dan menghindari aktivitas luar ruangan saat AQI tinggi."
+            ],
+            "hanoi": [
+                "Hanoi di Vietnam menempati peringkat ke-2 kota paling berpolusi di dunia dengan AQI 156 berdasarkan data IQAir 2024.",
+                "Kualitas udara Hanoi termasuk dalam kategori 'Tidak Sehat untuk Kelompok Sensitif'.",
+                "Polusi udara di Hanoi disebabkan oleh emisi kendaraan bermotor, industri, dan pembakaran sampah.",
+                "Pemerintah Vietnam telah meningkatkan monitoring kualitas udara dan mengimplementasikan kebijakan lingkungan yang lebih ketat.",
+                "Hanoi mengalami peningkatan polusi udara terutama selama musim kemarau dan musim dingin."
+            ],
+            "india": [
+                "India menempati peringkat ke-5 negara dengan kualitas udara terburuk dengan AQI rata-rata 138 berdasarkan data IQAir 2024.",
+                "Dengan populasi 1.4 miliar jiwa, India menghadapi tantangan besar dalam mengatasi polusi udara.",
+                "Delhi sebagai ibu kota India memiliki AQI 168, menjadikannya kota paling berpolusi di dunia.",
+                "Faktor utama polusi di India adalah emisi industri, kendaraan bermotor, pembakaran sampah, dan debu konstruksi.",
+                "Pemerintah India telah meluncurkan National Clean Air Programme untuk mengurangi polusi udara di 122 kota."
+            ],
+            "bangladesh": [
+                "Bangladesh menempati peringkat ke-2 negara dengan kualitas udara terburuk dengan AQI 167 berdasarkan data IQAir 2024.",
+                "Dengan populasi 169 juta jiwa, Bangladesh menghadapi krisis polusi udara yang serius.",
+                "Dhaka sebagai ibu kota Bangladesh sering mengalami polusi udara ekstrem yang berbahaya bagi kesehatan.",
+                "Faktor utama polusi di Bangladesh adalah emisi industri, kendaraan bermotor, dan pembakaran sampah.",
+                "Pemerintah Bangladesh telah meningkatkan monitoring kualitas udara dan mengimplementasikan kebijakan lingkungan."
+            ],
+            "pakistan": [
+                "Pakistan menempati peringkat ke-3 negara dengan kualitas udara terburuk dengan AQI 164 berdasarkan data IQAir 2024.",
+                "Dengan populasi 231 juta jiwa, Pakistan menghadapi tantangan besar dalam mengatasi polusi udara.",
+                "Lahore dan Karachi sebagai kota besar di Pakistan sering mengalami polusi udara yang berbahaya.",
+                "Faktor utama polusi di Pakistan adalah emisi industri, kendaraan bermotor, dan pembakaran sampah.",
+                "Pemerintah Pakistan telah mengimplementasikan berbagai program untuk mengurangi polusi udara di kota-kota besar."
+            ],
+            "norway": [
+                "Norway dikenal memiliki kualitas udara yang sangat baik, dengan Oslo sebagai salah satu kota terbersih di dunia dengan AQI 8.",
+                "Norway berhasil menjaga kualitas udara yang baik berkat kebijakan lingkungan yang ketat dan investasi dalam energi bersih.",
+                "Pemerintah Norway telah mengimplementasikan berbagai kebijakan seperti promosi kendaraan listrik dan energi terbarukan.",
+                "Oslo sebagai ibu kota Norway memiliki udara yang sangat bersih berkat sistem transportasi publik yang efisien.",
+                "Norway menjadi contoh bagi negara lain dalam mengelola kualitas udara dan melindungi lingkungan."
+            ],
+            "bahamas": [
+                "Bahamas menempati peringkat ke-1 negara dengan kualitas udara terbersih dengan AQI 13 berdasarkan data IQAir 2024.",
+                "Sebagai negara kepulauan, Bahamas memiliki keuntungan geografis dengan udara laut yang bersih.",
+                "Populasi yang relatif kecil dan aktivitas industri terbatas berkontribusi pada udara yang bersih.",
+                "Bahamas berhasil menjaga kualitas udara yang baik berkat regulasi lingkungan yang ketat.",
+                "Negara kepulauan seperti Bahamas umumnya memiliki udara yang lebih bersih karena jauh dari sumber polusi industri."
+            ],
+            
+            // NASA Earthdata & Atmosphere Science
+            "nasa": [
+                "NASA (National Aeronautics and Space Administration) adalah badan antariksa Amerika Serikat yang melakukan penelitian atmosfer dan Earth observation.",
+                "NASA Earthdata adalah platform yang menyediakan ribuan dataset atmosfer dari satelit dan instrumen NASA.",
+                "NASA mengoperasikan satelit state-of-the-art yang mengumpulkan informasi kritis tentang atmosfer Bumi.",
+                "Data NASA membantu peneliti mengkarakterisasi proses yang terjadi dalam atmosfer Bumi dan interaksinya dengan daratan, lautan, dan ekosistem.",
+                "NASA Earthdata menyediakan akses ke data aerosol, kualitas udara, cuaca, dan perubahan iklim secara real-time.",
+                "Platform NASA Earthdata memiliki ribuan koleksi data yang mencakup aerosol optical depth, kualitas udara, suhu atmosfer, dan pengukuran badai."
+            ],
+            "atmosfer": [
+                "Atmosfer Bumi adalah lapisan gas campuran setinggi sekitar 60 mil yang menyediakan udara yang kita hirup dan melindungi kita dari radiasi ultraviolet berbahaya dari matahari.",
+                "Atmosfer memerangkap panas yang cukup untuk mempertahankan lingkungan yang layak huni dan berfungsi sebagai selimut gas yang mengelilingi dan melindungi planet kita.",
+                "NASA menggunakan satelit untuk melakukan pengukuran atmosfer yang digunakan ilmuwan untuk mempelajari kimia atmosfer, kualitas udara, cuaca, dan perubahan iklim.",
+                "Atmosfer terdiri dari berbagai lapisan: troposfer, stratosfer, mesosfer, termosfer, dan eksosfer, masing-masing dengan karakteristik yang berbeda.",
+                "Komponen utama atmosfer adalah nitrogen (78%), oksigen (21%), argon (0.9%), dan gas lainnya dalam jumlah kecil.",
+                "Atmosfer berperan penting dalam siklus air, distribusi panas global, dan perlindungan dari meteoroid dan radiasi kosmik."
+            ],
+            "satelit": [
+                "NASA mengoperasikan satelit state-of-the-art yang mengumpulkan informasi kritis tentang atmosfer dan sistem Bumi.",
+                "Satelit NASA menggunakan berbagai instrumen untuk mengukur aerosol, kualitas udara, suhu atmosfer, dan parameter cuaca lainnya.",
+                "Platform satelit NASA termasuk Suomi NPP, NOAA-20, NOAA-21 yang dilengkapi instrumen VIIRS untuk pengamatan atmosfer.",
+                "Satelit memberikan data real-time tentang badai tropis, siklon, dan sistem cuaca ekstrem lainnya.",
+                "Instrumen AIRS (Atmospheric Infrared Sounder) di satelit NASA memberikan informasi tentang uap air atmosfer untuk prediksi cuaca.",
+                "Data satelit NASA digunakan untuk memprediksi kekuatan badai dan siklon tropis berdasarkan kandungan uap air yang dapat diendapkan."
+            ],
+            "earth observation": [
+                "Earth Observation adalah pengamatan Bumi dari luar angkasa menggunakan satelit dan instrumen untuk mempelajari sistem Bumi.",
+                "NASA Earthdata menyediakan ribuan dataset Earth observation yang mencakup atmosfer, biosfer, kriosfer, dan lautan.",
+                "Remote sensing adalah teknik utama dalam Earth observation yang memungkinkan pengukuran parameter atmosfer tanpa kontak langsung.",
+                "Data Earth observation digunakan untuk mempelajari perubahan iklim, kualitas udara, cuaca, dan fenomena alam lainnya.",
+                "NASA mengembangkan berbagai tools untuk menemukan dan memvisualisasikan data Earth observation seperti Earthdata Search dan Worldview.",
+                "Platform Earth observation NASA menyediakan akses ke data aerosol optical depth, indeks aerosol, dan pengukuran forcing atmosfer."
+            ],
+            "aerosol": [
+                "Aerosol adalah partikel kecil yang tersuspensi di atmosfer yang dapat mempengaruhi kualitas udara dan iklim.",
+                "Aerosol Optical Depth (AOD) adalah ukuran seberapa banyak aerosol menghalangi cahaya matahari yang melewati atmosfer.",
+                "NASA mengukur aerosol menggunakan berbagai instrumen satelit untuk memantau distribusi global aerosol.",
+                "Aerosol dapat berasal dari sumber alami seperti debu gurun, asap kebakaran hutan, dan emisi gunung berapi.",
+                "Aerosol antropogenik berasal dari aktivitas manusia seperti emisi industri, kendaraan bermotor, dan pembakaran bahan bakar fosil.",
+                "Aerosol mempengaruhi iklim dengan memantulkan atau menyerap radiasi matahari dan berfungsi sebagai inti kondensasi untuk pembentukan awan."
+            ],
+            "kualitas udara nasa": [
+                "NASA mengukur kualitas udara menggunakan satelit dan instrumen canggih untuk memantau polutan atmosfer secara global.",
+                "Data kualitas udara NASA mencakup pengukuran nitrogen dioksida (NO2), sulfur dioksida (SO2), karbon monoksida (CO), dan ozon (O3).",
+                "Instrumen NASA seperti OMI (Ozone Monitoring Instrument) dan TROPOMI memberikan data kualitas udara dengan resolusi spasial tinggi.",
+                "NASA menggunakan data satelit untuk mempelajari transportasi polutan lintas batas dan dampak polusi udara terhadap kesehatan.",
+                "Platform NASA Earthdata menyediakan akses ke data kualitas udara real-time dan historis dari ribuan lokasi di seluruh dunia.",
+                "Data kualitas udara NASA digunakan untuk memvalidasi model atmosfer dan meningkatkan prediksi kualitas udara."
+            ],
+            "cuaca": [
+                "NASA mempelajari cuaca menggunakan satelit dan instrumen untuk memahami proses atmosfer yang mempengaruhi cuaca.",
+                "Data cuaca NASA mencakup pengukuran suhu atmosfer, kelembaban, tekanan udara, dan kecepatan angin.",
+                "Instrumen NASA seperti AIRS memberikan informasi tentang uap air atmosfer yang penting untuk prediksi cuaca dan badai.",
+                "Satelit NASA dapat memprediksi kekuatan badai tropis dan siklon berdasarkan kandungan uap air yang dapat diendapkan.",
+                "Data cuaca NASA digunakan untuk mempelajari fenomena cuaca ekstrem seperti tornado, badai, dan sistem konvektif mesoskala.",
+                "NASA menyediakan data cuaca real-time melalui platform Worldview yang memungkinkan visualisasi kondisi cuaca global."
+            ],
+            "perubahan iklim": [
+                "NASA mempelajari perubahan iklim menggunakan data satelit jangka panjang untuk memahami tren iklim global.",
+                "Data perubahan iklim NASA mencakup pengukuran suhu permukaan, konsentrasi gas rumah kaca, dan tutupan es.",
+                "Indikator perubahan iklim NASA meliputi suhu dan energi, komposisi atmosfer, lautan dan air, serta kriosfer.",
+                "NASA mengukur konsentrasi karbon dioksida, metana, dan gas rumah kaca lainnya menggunakan instrumen satelit.",
+                "Data perubahan iklim NASA menunjukkan tren pemanasan global dan dampaknya terhadap sistem Bumi.",
+                "Platform NASA Earthdata menyediakan akses ke data iklim historis dan real-time untuk penelitian perubahan iklim."
+            ],
+            "badai": [
+                "NASA mempelajari badai menggunakan satelit untuk memahami pembentukan dan intensifikasi badai tropis dan siklon.",
+                "Data uap air dari instrumen AIRS NASA membantu meteorolog memprediksi apakah badai akan menguat atau melemah.",
+                "Satelit NASA dapat mendeteksi dan melacak badai tropis, siklon, dan sistem cuaca ekstrem lainnya secara real-time.",
+                "Instrumen VIIRS di satelit NASA memberikan gambar resolusi tinggi badai dan sistem konvektif.",
+                "NASA menggunakan data satelit untuk mempelajari struktur badai dan faktor-faktor yang mempengaruhi intensitasnya.",
+                "Platform NASA Worldview menyediakan visualisasi real-time badai dan sistem cuaca ekstrem di seluruh dunia."
+            ],
+            "instrumen nasa": [
+                "NASA menggunakan berbagai instrumen canggih di satelit untuk mengukur parameter atmosfer dan sistem Bumi.",
+                "AIRS (Atmospheric Infrared Sounder) adalah instrumen NASA yang mengukur uap air atmosfer untuk prediksi cuaca dan badai.",
+                "VIIRS (Visible Infrared Imaging Radiometer Suite) adalah instrumen yang memberikan gambar resolusi tinggi atmosfer dan permukaan Bumi.",
+                "OMI (Ozone Monitoring Instrument) adalah instrumen NASA yang mengukur ozon dan polutan udara lainnya.",
+                "TROPOMI adalah instrumen generasi terbaru yang memberikan data kualitas udara dengan resolusi spasial tinggi.",
+                "Instrumen NASA dapat mengukur aerosol optical depth, indeks aerosol, dan parameter atmosfer lainnya secara global."
+            ],
+            "platform data nasa": [
+                "NASA Earthdata adalah platform utama yang menyediakan akses ke ribuan dataset atmosfer dan Earth observation.",
+                "Earthdata Search adalah tool NASA untuk menemukan dan mengunduh data atmosfer dari berbagai satelit dan instrumen.",
+                "Worldview adalah platform NASA untuk visualisasi data atmosfer dan sistem Bumi secara real-time dan interaktif.",
+                "NASA Giovanni adalah platform online untuk analisis data atmosfer dan visualisasi tanpa perlu mengunduh data.",
+                "AppEEARS (Application for Extracting and Exploring Analysis Ready Samples) adalah tool NASA untuk ekstraksi data atmosfer.",
+                "NASA FIRMS (Fire Information for Resource Management System) menyediakan data real-time tentang kebakaran hutan dan asap."
+            ],
+            "remote sensing": [
+                "Remote sensing adalah teknik pengamatan Bumi dari jarak jauh menggunakan satelit dan instrumen tanpa kontak langsung.",
+                "NASA menggunakan remote sensing untuk mengukur parameter atmosfer seperti aerosol, kualitas udara, dan cuaca.",
+                "Teknik remote sensing memungkinkan pengukuran parameter atmosfer secara global dan kontinyu.",
+                "Data remote sensing NASA digunakan untuk mempelajari perubahan iklim, kualitas udara, dan fenomena atmosfer.",
+                "Remote sensing menggunakan berbagai spektrum elektromagnetik untuk mengukur parameter atmosfer yang berbeda.",
+                "Platform NASA Earthdata menyediakan akses ke data remote sensing dari ribuan koleksi dataset atmosfer."
+            ],
+            "gas rumah kaca": [
+                "NASA mengukur konsentrasi gas rumah kaca seperti karbon dioksida dan metana menggunakan instrumen satelit.",
+                "Data gas rumah kaca NASA menunjukkan tren peningkatan konsentrasi yang berkontribusi pada perubahan iklim.",
+                "Instrumen NASA dapat mengukur distribusi global gas rumah kaca dan sumber-sumber emisinya.",
+                "Data gas rumah kaca NASA digunakan untuk memvalidasi model iklim dan memahami dampak emisi terhadap atmosfer.",
+                "NASA memantau konsentrasi karbon dioksida atmosfer yang telah melebihi 400 ppm dan terus meningkat.",
+                "Platform NASA Earthdata menyediakan akses ke data gas rumah kaca historis dan real-time untuk penelitian iklim."
+            ],
+            
+            // NASA Air Quality Health Impacts
+            "dampak kesehatan": [
+                "Polusi udara memiliki dampak negatif yang signifikan terhadap kesehatan manusia, menyebabkan jutaan kematian dini setiap tahun.",
+                "Paparan PM2.5 dikaitkan dengan serangan jantung, detak jantung tidak teratur, asma, penurunan fungsi paru, dan iritasi saluran pernapasan.",
+                "Paparan ozon permukaan (O3) menyebabkan sesak napas, batuk, peradangan saluran udara, dan memperburuk penyakit paru-paru seperti asma dan bronkitis kronis.",
+                "Paparan nitrogen dioksida (NO2) dapat mengiritasi saluran pernapasan dan memperburuk gejala asma.",
+                "Berdasarkan data NASA, paparan gas jejak luar ruangan bertanggung jawab atas sekitar 4 juta kematian dini setiap tahun, ditambah 3-4 juta dari paparan dalam ruangan.",
+                "Gas jejak bertanggung jawab atas sekitar 1 dari 9 kematian di seluruh dunia, dengan mayoritas kematian terkait dengan PM2.5."
+            ],
+            "pm2.5": [
+                "PM2.5 are fine particles with diameter less than 2.5 micrometers that are very harmful to health.",
+                "Paparan PM2.5 dikaitkan dengan serangan jantung, detak jantung tidak teratur, asma, penurunan fungsi paru, dan iritasi saluran pernapasan.",
+                "Mayoritas kematian akibat polusi udara terkait dengan paparan PM2.5, yang dapat menembus jauh ke dalam paru-paru dan aliran darah.",
+                "Di AS, PM2.5 luar ruangan tetap menjadi faktor risiko kematian tertinggi kelima, diperkirakan menyebabkan sekitar 88.400 kematian pada 2015.",
+                "Penelitian Harvard Six Cities Study menunjukkan hubungan yang konsisten antara PM2.5 dan mortalitas akibat kanker paru-paru dan penyakit kardiopulmoner.",
+                "PM2.5 juga dikaitkan dengan diabetes, penurunan kognitif, dan penyakit ginjal kronis berdasarkan penelitian terkini."
+            ],
+            "ozon": [
+                "Ozon permukaan (O3) adalah polutan udara yang berbahaya dengan dampak kesehatan yang serius.",
+                "Paparan ozon menyebabkan sesak napas, batuk, peradangan saluran udara, dan memperburuk penyakit paru-paru seperti asma dan bronkitis kronis.",
+                "Ozon juga menyebabkan penyakit paru obstruktif kronis (COPD) dan meningkatkan risiko kematian akibat penyakit pernapasan dan sirkulasi.",
+                "Paparan ozon dikaitkan dengan sekitar 250.000 kematian setiap tahun di seluruh dunia.",
+                "Di AS, ozon luar ruangan diperkirakan menyebabkan 11.700 kematian tambahan pada 2015.",
+                "Penelitian American Cancer Society menunjukkan bahwa paparan jangka panjang terhadap ozon meningkatkan risiko kematian akibat penyakit pernapasan dan sirkulasi."
+            ],
+            "nitrogen dioksida": [
+                "Nitrogen dioksida (NO2) adalah gas jejak yang dapat mengiritasi saluran pernapasan dan memperburuk gejala asma.",
+                "NO2 adalah komponen utama smog dan terbentuk dari emisi kendaraan bermotor dan pembangkit listrik.",
+                "Paparan NO2 dapat menyebabkan peradangan paru-paru dan meningkatkan sensitivitas terhadap alergen.",
+                "NO2 berkontribusi pada pembentukan ozon permukaan dan partikel sekunder yang berbahaya.",
+                "Penelitian NASA menggunakan data satelit NO2 untuk mempelajari distribusi global dan dampak kesehatan.",
+                "Kontrol emisi NOx (nitrogen oksida) memiliki manfaat tambahan dalam mengurangi risiko kanker terkait HCHO (formaldehida)."
+            ],
+            "kematian dini": [
+                "Polusi udara menyebabkan jutaan kematian dini setiap tahun di seluruh dunia, menjadikannya salah satu ancaman kesehatan global terbesar.",
+                "Paparan gas jejak luar ruangan bertanggung jawab atas sekitar 4 juta kematian dini setiap tahun, ditambah 3-4 juta dari paparan dalam ruangan.",
+                "Gas jejak bertanggung jawab atas sekitar 1 dari 9 kematian di seluruh dunia, dengan mayoritas terkait dengan PM2.5.",
+                "Di AS, PM2.5 luar ruangan tetap menjadi faktor risiko kematian tertinggi kelima, menyebabkan sekitar 88.400 kematian pada 2015.",
+                "Ozon luar ruangan menyebabkan 11.700 kematian tambahan di AS pada tahun yang sama.",
+                "Penelitian menunjukkan bahwa perbaikan kualitas udara dapat mengurangi kematian terkait polusi secara signifikan."
+            ],
+            "manfaat udara bersih": [
+                "Perbaikan kualitas udara memberikan manfaat kesehatan dan ekonomi yang sangat besar bagi masyarakat.",
+                "Studi Zhang et al. (2018) menunjukkan bahwa kematian terkait paparan gas jejak di AS menurun sekitar 47% dari 1990-2010, dari 135.000 menjadi 71.000 kematian.",
+                "Secara ekonomi, manfaat mitigasi gas jejak melebihi 30 kali lipat biaya yang terkait, dengan investasi $65 miliar menghasilkan manfaat $2 triliun.",
+                "Clean Air Act AS telah terbukti efektif dalam mengurangi kematian dan meningkatkan kualitas hidup masyarakat.",
+                "Perbaikan kualitas udara tidak hanya menyelamatkan nyawa tetapi juga meningkatkan produktivitas ekonomi dan mengurangi biaya perawatan kesehatan.",
+                "Investasi dalam teknologi bersih dan kebijakan lingkungan memberikan return on investment yang sangat tinggi."
+            ],
+            "penelitian satelit": [
+                "Data satelit NASA memberikan cakupan spasial yang meningkatkan daya statistik untuk memperkuat inferensi hubungan antara gas jejak dan hasil kesehatan.",
+                "Penelitian Zhu et al. (2017) menggunakan data HCHO satelit untuk memperkirakan 6.600-13.200 orang di AS akan mengembangkan kanker seumur hidup akibat paparan HCHO luar ruangan.",
+                "Brauer et al. (2016) menggunakan estimasi PM2.5 satelit untuk memperkirakan beban penyakit global yang terkait dengan gas jejak.",
+                "Data satelit memungkinkan peneliti untuk mempelajari distribusi global polutan dan dampaknya terhadap kesehatan di daerah yang tidak memiliki stasiun monitoring darat.",
+                "Integrasi data satelit dengan data epidemiologi memberikan pemahaman yang lebih baik tentang hubungan paparan-kesehatan.",
+                "NASA menyediakan platform untuk peneliti kesehatan menggunakan data satelit dalam studi epidemiologi dan dampak kesehatan."
+            ],
+            "milestone penelitian": [
+                "Penelitian kesehatan tentang gas jejak memiliki sejarah panjang dengan milestone penting yang membentuk pemahaman kita tentang dampak polusi udara.",
+                "1989: Studi epidemiologi selama penutupan pabrik baja Utah Valley menunjukkan hubungan partikel dengan rawat inap rumah sakit (Pope et al. 1989).",
+                "1995: American Cancer Society Study adalah studi kohort prospektif terbesar yang menghubungkan gas jejak ambient dengan mortalitas kardiopulmoner.",
+                "1997: Harvard Six Cities Study menemukan bahwa partikel dikaitkan dengan mortalitas akibat kanker paru dan penyakit kardiopulmoner di 6 kota AS.",
+                "2006: Harvard Six Cities Study menunjukkan bahwa mortalitas menurun ketika kualitas udara membaik di enam kota AS.",
+                "2018: PM2.5 dikaitkan dengan diabetes, penurunan kognitif, dan penyakit ginjal kronis, memperluas pemahaman dampak kesehatan polusi udara."
+            ],
+            "beban penyakit global": [
+                "Estimasi beban penyakit global dari gas jejak telah berkembang dari waktu ke waktu dengan metodologi yang semakin canggih.",
+                "2004: Monitor kualitas udara permukaan digunakan untuk memperkirakan 800.000 kematian dini terkait PM2.5 perkotaan.",
+                "2010: Model transport kimia global digunakan untuk memperkirakan 3.7 juta kematian PM2.5 dan 700.000 kematian O3 secara global.",
+                "2012: Observasi satelit, model transport kimia global, dan observasi darat digabungkan untuk memperkirakan 3.2 juta kematian PM2.5 dan 152.000 kematian O3.",
+                "2016-2018: Metode disempurnakan setiap tahun, menghasilkan estimasi ~4 juta kematian PM2.5 secara global setiap tahun.",
+                "Data ini menunjukkan konsistensi dan reliabilitas estimasi beban penyakit global dari polusi udara."
+            ],
+            "formaldehida": [
+                "Formaldehida (HCHO) adalah gas jejak yang berbahaya yang dapat menyebabkan kanker dan masalah kesehatan lainnya.",
+                "Penelitian Zhu et al. (2017) menggunakan data HCHO satelit NASA untuk memperkirakan 6.600-13.200 orang di AS akan mengembangkan kanker seumur hidup akibat paparan HCHO luar ruangan.",
+                "Sumber utama HCHO adalah oksidasi atmosfer isoprena biogenik, namun hasil HCHO sebanding dengan tingkat NOx.",
+                "Kontrol emisi NOx untuk mengurangi O3 memiliki manfaat tambahan dalam mengurangi risiko kanker terkait HCHO.",
+                "Data satelit HCHO dari NASA memberikan informasi penting tentang distribusi global dan dampak kesehatan formaldehida.",
+                "Penelitian ini menunjukkan pentingnya pendekatan terintegrasi dalam mengelola polusi udara dan dampak kesehatannya."
+            ],
+            
+            // BMKG Indonesia - Meteorologi, Klimatologi, dan Geofisika
+            "bmkg": [
+                "BMKG (Badan Meteorologi, Klimatologi, dan Geofisika) adalah lembaga pemerintah Indonesia yang melaksanakan tugas di bidang meteorologi, klimatologi, kualitas udara, dan geofisika.",
+                "BMKG menyediakan informasi cuaca publik, cuaca penerbangan, cuaca maritim, peringatan dini cuaca ekstrem, dan prediksi iklim.",
+                "BMKG mengoperasikan sistem peringatan dini untuk cuaca ekstrem, kebakaran hutan dan lahan (karhutla), gelombang tinggi, dan siklon tropis.",
+                "Lembaga ini juga menyediakan informasi gempa bumi, tsunami, dan geofisika potensial termasuk gaya berat dan magnet bumi.",
+                "BMKG memiliki Contact Center 196 untuk layanan informasi cuaca dan geofisika 24 jam.",
+                "Kantor pusat BMKG berlokasi di Jl. Angkasa I No.2 Kemayoran, Jakarta Pusat dengan berbagai aplikasi dan media sosial untuk akses informasi real-time."
+            ],
+            "anomali suhu": [
+                "Anomali suhu udara adalah selisih suhu udara bulanan dan tahunan terhadap normal di wilayah Indonesia yang dipantau oleh BMKG.",
+                "BMKG menyediakan data anomali suhu udara bulanan dan tahunan untuk memantau perubahan iklim di Indonesia.",
+                "Data anomali suhu membantu memahami variabilitas iklim dan tren pemanasan global di wilayah Indonesia.",
+                "BMKG melacak anomali suhu udara untuk memberikan informasi tentang kondisi iklim yang menyimpang dari normal.",
+                "Informasi anomali suhu digunakan untuk prediksi iklim, peringatan dini, dan analisis perubahan iklim.",
+                "BMKG menyediakan akses ke data anomali suhu udara terbaru termasuk analisis laju perubahan suhu udara."
+            ],
+            "cuaca indonesia": [
+                "BMKG menyediakan informasi cuaca komprehensif untuk seluruh wilayah Indonesia termasuk prakiraan cuaca kelurahan dan angin.",
+                "Informasi cuaca BMKG mencakup cuaca publik, cuaca penerbangan untuk bandara, dan cuaca maritim untuk perairan Indonesia.",
+                "BMKG mengoperasikan sistem peringatan dini untuk potensi cuaca ekstrem, karhutla, gelombang tinggi, dan siklon tropis.",
+                "Satelit cuaca BMKG memberikan pengamatan real-time kondisi atmosfer dan sistem cuaca di Indonesia.",
+                "BMKG menyediakan prakiraan cuaca harian, mingguan, dan prospek cuaca untuk perencanaan aktivitas masyarakat.",
+                "Informasi cuaca BMKG sangat penting untuk keselamatan penerbangan, maritim, dan aktivitas masyarakat umum."
+            ],
+            "iklim indonesia": [
+                "BMKG menyediakan prediksi iklim termasuk prediksi musim, indeks presipitasi terstandarisasi, dan prediksi hujan bulanan/dasarian.",
+                "Informasi iklim BMKG mencakup dinamika atmosfer, hari tanpa hujan, analisis hujan, dan ketersediaan air bagi tanaman.",
+                "BMKG memantau perubahan iklim melalui analisis anomali suhu udara dan laju perubahan curah hujan.",
+                "Proyeksi perubahan iklim BMKG memberikan informasi tentang perubahan suhu udara dan curah hujan di masa depan.",
+                "Warming Stripes dan fakta perubahan iklim dari BMKG membantu memahami tren pemanasan global di Indonesia.",
+                "Prediksi daerah potensi banjir dan ketersediaan air bagi tanaman membantu perencanaan pertanian dan mitigasi bencana."
+            ],
+            "kualitas udara bmkg": [
+                "BMKG memantau kualitas udara di Indonesia termasuk partikulat PM2.5 dan gas rumah kaca.",
+                "Analisis kualitas udara BMKG mencakup sulfur dioksida (SO₂), nitrogen dioksida (NO₂), partikulat SPM, kimia air hujan, dan ozon permukaan (O₃).",
+                "Data kualitas udara BMKG digunakan untuk menilai dampak polusi udara terhadap kesehatan masyarakat Indonesia.",
+                "BMKG menyediakan informasi prakiraan kualitas udara untuk membantu masyarakat mengambil tindakan pencegahan.",
+                "Monitoring kualitas udara BMKG mendukung kebijakan pemerintah dalam mengelola lingkungan dan kesehatan masyarakat.",
+                "Data kualitas udara BMKG terintegrasi dengan standar nasional dan internasional untuk konsistensi pengukuran."
+            ],
+            "gempa bumi bmkg": [
+                "BMKG menyediakan informasi gempa bumi terkini, gempa bumi M 5,0+, dan gempa bumi yang dirasakan masyarakat.",
+                "Sistem peringatan dini tsunami BMKG (InaTEWS) memberikan informasi gempa bumi berpotensi tsunami secara real-time.",
+                "BMKG menyediakan edukasi gempa bumi dan tsunami, antisipasi gempa bumi, dan katalog gempa bumi untuk mitigasi bencana.",
+                "Informasi guncangan gempa bumi BMKG mencakup ulasan guncangan tanah, peta isoseismal, dan skala MMI.",
+                "Seismologi teknik BMKG menyediakan analisis kerentanan seismik (mikrozonasi) dan analisis spektral untuk konstruksi.",
+                "BMKG memiliki jaringan seismograf yang luas untuk monitoring gempa bumi di seluruh wilayah Indonesia."
+            ],
+            "geofisika bmkg": [
+                "BMKG menyediakan informasi geofisika potensial termasuk gaya berat dan magnet bumi dengan kalkulator magnet bumi.",
+                "Monitoring sambaran petir BMKG mencakup peta sambaran petir dan sambaran petir real-time untuk keselamatan.",
+                "Informasi tanda waktu nasional BMKG meliputi terbit-terbenam matahari, hilal dan gerhana, hari tanpa bayangan, dan almanak.",
+                "Peta ketinggian hilal BMKG membantu penentuan awal bulan dalam kalender Islam.",
+                "BMKG menyediakan dukungan teknis melalui instrumentasi SIMPEL, jaringan komunikasi TIK, dan pengelolaan data BMKGSoft.",
+                "Informasi geofisika BMKG mendukung berbagai sektor termasuk konstruksi, pertambangan, dan navigasi."
+            ],
+            "peringatan dini bmkg": [
+                "BMKG mengoperasikan sistem peringatan dini cuaca ekstrem untuk melindungi masyarakat dari bahaya cuaca.",
+                "Peringatan dini karhutla BMKG membantu mencegah dan mengendalikan kebakaran hutan dan lahan.",
+                "Peringatan dini gelombang tinggi BMKG melindungi aktivitas maritim dan pesisir dari kondisi laut berbahaya.",
+                "Peringatan dini siklon tropis BMKG memberikan informasi tentang badai tropis yang dapat mempengaruhi Indonesia.",
+                "Sistem peringatan dini tsunami BMKG (InaTEWS) memberikan informasi cepat untuk evakuasi masyarakat.",
+                "CEWS (Climate Early Warning System) BMKG memberikan peringatan dini tentang kondisi iklim ekstrem."
+            ],
+            "satelit cuaca bmkg": [
+                "BMKG mengoperasikan satelit cuaca untuk pengamatan kondisi atmosfer dan sistem cuaca di Indonesia.",
+                "Data satelit cuaca BMKG digunakan untuk prakiraan cuaca, monitoring awan, dan deteksi sistem cuaca ekstrem.",
+                "Satelit cuaca BMKG memberikan informasi real-time tentang kondisi cuaca untuk peringatan dini.",
+                "Pengamatan satelit BMKG mendukung prediksi cuaca penerbangan dan cuaca maritim.",
+                "Data satelit cuaca BMKG terintegrasi dengan model numerik untuk akurasi prakiraan cuaca.",
+                "Informasi satelit cuaca BMKG tersedia melalui aplikasi mobile dan website untuk akses publik."
+            ],
+            "perubahan iklim indonesia": [
+                "BMKG memantau perubahan iklim di Indonesia melalui analisis anomali suhu udara dan laju perubahan curah hujan.",
+                "Proyeksi perubahan iklim BMKG memberikan skenario perubahan suhu udara dan curah hujan di masa depan.",
+                "Warming Stripes BMKG menunjukkan tren pemanasan global di berbagai wilayah Indonesia secara visual.",
+                "Fakta perubahan iklim BMKG menyediakan informasi ilmiah tentang dampak perubahan iklim di Indonesia.",
+                "Analisis laju perubahan suhu udara BMKG menunjukkan tren pemanasan yang konsisten di seluruh Indonesia.",
+                "Data perubahan iklim BMKG mendukung kebijakan adaptasi dan mitigasi perubahan iklim nasional."
+            ],
+            
+            // Enhanced Air Quality & Health Tips Knowledge
+            "tips kesehatan udara": [
+                "Tips kesehatan udara: Gunakan masker N95 saat AQI di atas 100, hindari aktivitas luar ruangan saat polusi tinggi, dan gunakan air purifier di dalam ruangan.",
+                "Untuk melindungi diri dari polusi udara, minum air putih minimal 8 gelas per hari, konsumsi makanan kaya antioksidan seperti buah beri dan sayuran hijau.",
+                "Tips penting: Tutup jendela saat kualitas udara buruk, gunakan ventilasi yang baik saat udara bersih, dan hindari merokok di dalam ruangan.",
+                "Saat AQI tinggi, kurangi aktivitas fisik berat, gunakan transportasi umum atau kendaraan listrik, dan pilih rute dengan polusi udara lebih rendah.",
+                "Untuk kesehatan paru-paru, lakukan latihan pernapasan dalam, hindari area dengan asap rokok, dan konsultasi dokter jika mengalami gejala gangguan pernapasan.",
+                "Tips pencegahan: Cek kualitas udara harian melalui aplikasi atau website resmi, kenali gejala paparan polusi udara, dan siapkan masker berkualitas tinggi."
+            ],
+            "indoor air quality": [
+                "Kualitas udara dalam ruangan dapat 5 kali lebih buruk daripada udara luar, terutama di ruangan tertutup dengan ventilasi buruk.",
+                "Sumber polusi dalam ruangan meliputi asap rokok, produk pembersih kimia, cat, furnitur, dan sistem HVAC yang tidak terawat.",
+                "Tips meningkatkan kualitas udara dalam ruangan: Gunakan air purifier dengan filter HEPA, buka jendela secara teratur, dan hindari produk kimia berbahaya.",
+                "Tanaman indoor seperti lidah buaya, spider plant, dan peace lily dapat membantu membersihkan udara dari polutan organik.",
+                "Ventilasi yang baik sangat penting - buka jendela minimal 10 menit setiap hari, gunakan exhaust fan di dapur dan kamar mandi.",
+                "Kontrol kelembaban dalam ruangan (ideal 30-50%), gunakan dehumidifier jika perlu, dan bersihkan karpet dan furnitur secara teratur."
+            ],
+            "pm10": [
+                "PM10 adalah partikel dengan diameter kurang dari 10 mikrometer yang dapat masuk ke saluran pernapasan atas dan paru-paru.",
+                "PM10 berasal dari debu jalan, konstruksi, industri, pembakaran sampah, dan erosi tanah yang terbawa angin.",
+                "Paparan PM10 dapat menyebabkan iritasi mata, hidung, dan tenggorokan, serta memperburuk asma dan bronkitis.",
+                "Menurut WHO, konsentrasi PM10 yang aman adalah di bawah 50 μg/m³ untuk rata-rata 24 jam, dan di bawah 20 μg/m³ untuk rata-rata tahunan.",
+                "PM10 lebih besar dari PM2.5 sehingga tidak dapat menembus jauh ke dalam paru-paru, namun tetap berbahaya untuk kesehatan pernapasan.",
+                "Untuk melindungi diri dari PM10, gunakan masker dengan filter yang sesuai, hindari area konstruksi dan jalan raya yang padat, dan tutup jendela saat angin kencang."
+            ],
+            "carbon monoxide": [
+                "Karbon monoksida (CO) adalah gas beracun yang tidak berwarna, tidak berbau, dan tidak berasa yang sangat berbahaya.",
+                "CO terbentuk dari pembakaran tidak sempurna bahan bakar fosil seperti gas, minyak, batu bara, dan kayu.",
+                "Paparan CO dapat menyebabkan sakit kepala, pusing, mual, kelelahan, dan dalam konsentrasi tinggi dapat menyebabkan kematian.",
+                "Sumber CO dalam ruangan meliputi pemanas gas, kompor gas, generator portabel, dan asap rokok.",
+                "Tips mencegah keracunan CO: Pasang detektor CO di rumah, periksa alat pemanas secara rutin, dan jangan pernah menggunakan generator di dalam ruangan.",
+                "Jika mengalami gejala keracunan CO, segera keluar ke udara segar dan hubungi layanan darurat medis."
+            ],
+            "sulfur dioxide": [
+                "Sulfur dioksida (SO2) adalah gas beracun yang terbentuk dari pembakaran bahan bakar fosil yang mengandung sulfur.",
+                "Sumber utama SO2 adalah pembangkit listrik, industri, kendaraan bermotor, dan pembakaran batu bara atau minyak.",
+                "Paparan SO2 dapat menyebabkan iritasi mata, hidung, tenggorokan, sesak napas, dan memperburuk asma.",
+                "Menurut WHO, konsentrasi SO2 yang aman adalah di bawah 40 μg/m³ untuk rata-rata 24 jam, dan di bawah 20 μg/m³ untuk rata-rata tahunan.",
+                "SO2 juga berkontribusi pada pembentukan hujan asam yang dapat merusak lingkungan dan bangunan.",
+                "Untuk melindungi diri dari SO2, hindari area industri dan pembangkit listrik, gunakan masker saat polusi tinggi, dan cek kualitas udara sebelum beraktivitas di luar."
+            ],
+            "allergic reactions": [
+                "Reaksi alergi terhadap polusi udara dapat menyebabkan bersin, hidung tersumbat, mata berair, dan ruam kulit.",
+                "Polutan udara seperti PM2.5, ozon, dan nitrogen dioksida dapat memperburuk alergi dan meningkatkan sensitivitas terhadap alergen.",
+                "Tips mengatasi reaksi alergi: Minum antihistamin sesuai resep dokter, gunakan saline spray untuk hidung, dan hindari paparan polusi udara.",
+                "Untuk mencegah reaksi alergi, kenali pemicu alergi, gunakan masker saat kualitas udara buruk, dan tingkatkan sistem kekebalan tubuh.",
+                "Gejala alergi yang parah memerlukan perhatian medis segera, terutama jika disertai kesulitan bernapas atau pembengkakan.",
+                "Tips pencegahan: Konsumsi makanan anti-inflamasi, hindari stres berlebihan, dan pertahankan lingkungan dalam ruangan yang bersih."
+            ],
+            "respiratory diseases": [
+                "Penyakit pernapasan yang terkait polusi udara meliputi asma, bronkitis kronis, emfisema, dan penyakit paru obstruktif kronis (COPD).",
+                "Paparan jangka panjang terhadap polusi udara dapat menyebabkan penurunan fungsi paru-paru dan peningkatan risiko kanker paru-paru.",
+                "Gejala penyakit pernapasan: Sesak napas, batuk kronis, mengi, nyeri dada, dan mudah lelah saat beraktivitas fisik.",
+                "Faktor risiko penyakit pernapasan: Merokok, paparan polusi udara, riwayat keluarga, dan infeksi pernapasan berulang.",
+                "Tips mencegah penyakit pernapasan: Berhenti merokok, hindari paparan polusi udara, vaksinasi flu dan pneumonia, dan olahraga teratur.",
+                "Jika mengalami gejala penyakit pernapasan, segera konsultasi dokter untuk diagnosis dan pengobatan yang tepat."
+            ],
+            "cardiovascular health": [
+                "Polusi udara dapat menyebabkan penyakit jantung dan pembuluh darah, termasuk serangan jantung, stroke, dan hipertensi.",
+                "PM2.5 dapat masuk ke aliran darah melalui paru-paru dan menyebabkan peradangan sistemik yang merusak pembuluh darah.",
+                "Paparan jangka panjang terhadap polusi udara meningkatkan risiko aterosklerosis, aritmia jantung, dan gagal jantung.",
+                "Tips melindungi kesehatan jantung: Hindari aktivitas luar ruangan saat polusi tinggi, gunakan masker N95, dan konsumsi makanan jantung sehat.",
+                "Makanan yang baik untuk kesehatan jantung: Ikan berlemak, kacang-kacangan, buah beri, sayuran hijau, dan biji-bijian utuh.",
+                "Olahraga teratur, manajemen stres, dan menghindari merokok dapat membantu melindungi kesehatan jantung dari efek polusi udara."
+            ],
+            "immune system": [
+                "Polusi udara dapat melemahkan sistem kekebalan tubuh dan meningkatkan risiko infeksi pernapasan.",
+                "PM2.5 dan ozon dapat merusak sel-sel kekebalan tubuh dan mengurangi kemampuan tubuh melawan patogen.",
+                "Tips meningkatkan sistem kekebalan: Konsumsi makanan bergizi, tidur cukup, olahraga teratur, dan hindari stres berlebihan.",
+                "Makanan yang meningkatkan kekebalan: Buah jeruk, bawang putih, jahe, kunyit, yogurt, dan sayuran hijau.",
+                "Suplemen yang dapat membantu: Vitamin C, Vitamin D, Zinc, dan probiotik, namun konsultasi dokter terlebih dahulu.",
+                "Hindari kebiasaan yang melemahkan kekebalan: Merokok, konsumsi alkohol berlebihan, kurang tidur, dan stres kronis."
+            ],
+            "children health": [
+                "Anak-anak lebih rentan terhadap efek polusi udara karena sistem pernapasan dan kekebalan tubuh yang masih berkembang.",
+                "Paparan polusi udara pada anak-anak dapat menyebabkan asma, infeksi pernapasan berulang, dan gangguan perkembangan paru-paru.",
+                "Tips melindungi anak-anak: Hindari membawa anak keluar saat kualitas udara buruk, gunakan stroller dengan penutup, dan pastikan ventilasi rumah baik.",
+                "Untuk anak-anak yang sudah sekolah, berikan masker N95 yang sesuai ukuran, dan koordinasi dengan sekolah untuk aktivitas dalam ruangan.",
+                "Makanan sehat untuk anak-anak: Buah dan sayuran segar, protein tanpa lemak, biji-bijian utuh, dan hindari makanan olahan.",
+                "Tanda-tanda anak terpapar polusi udara: Batuk, bersin, mata merah, hidung tersumbat, dan mudah lelah. Segera konsultasi dokter jika gejala berlanjut."
+            ],
+            "elderly health": [
+                "Lansia lebih rentan terhadap efek polusi udara karena penurunan fungsi paru-paru dan sistem kekebalan tubuh.",
+                "Paparan polusi udara pada lansia dapat memperburuk kondisi kesehatan kronis seperti penyakit jantung, diabetes, dan COPD.",
+                "Tips melindungi lansia: Hindari aktivitas luar ruangan saat polusi tinggi, gunakan air purifier di rumah, dan konsultasi dokter secara rutin.",
+                "Untuk lansia dengan kondisi kesehatan kronis, penting untuk memantau gejala dan mengikuti rencana pengobatan yang ditentukan dokter.",
+                "Tips kesehatan umum lansia: Tetap aktif dengan olahraga ringan, konsumsi makanan bergizi, minum obat sesuai resep, dan pertahankan hubungan sosial.",
+                "Tanda-tanda lansia terpapar polusi udara: Sesak napas, kelelahan, pusing, dan memburuknya gejala penyakit kronis. Segera cari bantuan medis."
+            ],
+            "workplace safety": [
+                "Keselamatan udara di tempat kerja sangat penting untuk melindungi kesehatan pekerja dari paparan polutan industri.",
+                "Industri yang berisiko: Konstruksi, pertambangan, manufaktur, pertanian, dan transportasi memiliki risiko paparan polusi udara tinggi.",
+                "Tips keselamatan di tempat kerja: Gunakan alat pelindung diri (APD) yang sesuai, pastikan ventilasi yang baik, dan ikuti protokol keselamatan.",
+                "Alat pelindung diri yang diperlukan: Masker respirator, kacamata pelindung, sarung tangan, dan pakaian pelindung sesuai jenis pekerjaan.",
+                "Pemberi kerja harus menyediakan: Ventilasi yang memadai, alat pelindung diri, pelatihan keselamatan, dan monitoring kualitas udara rutin.",
+                "Jika merasa terpapar polusi udara di tempat kerja, laporkan ke supervisor, dokumentasikan gejala, dan konsultasi dokter jika perlu."
+            ],
+            "home air purification": [
+                "Pembersihan udara di rumah dapat dilakukan dengan air purifier, ventilasi yang baik, dan penghilang sumber polusi.",
+                "Air purifier dengan filter HEPA dapat menghilangkan 99.97% partikel udara termasuk PM2.5, alergen, dan virus.",
+                "Tips memilih air purifier: Sesuaikan ukuran dengan ruangan, pilih dengan filter HEPA dan karbon aktif, dan pertimbangkan tingkat kebisingan.",
+                "Tanaman pembersih udara: Lidah buaya, spider plant, peace lily, dan English ivy dapat membantu menyerap polutan organik.",
+                "Tips pembersihan udara alami: Buka jendela secara teratur, gunakan exhaust fan, hindari produk kimia berbahaya, dan bersihkan rumah secara rutin.",
+                "Maintenance air purifier: Ganti filter sesuai jadwal, bersihkan pre-filter secara rutin, dan pastikan sirkulasi udara yang baik di ruangan."
+            ],
+            
+            // Air Quality Influencing Factors Knowledge
+            "faktor kualitas udara": [
+                "Faktor yang mempengaruhi kualitas udara meliputi sumber emisi, kondisi meteorologi, topografi, dan aktivitas manusia.",
+                "Sumber utama polusi udara: Transportasi (40%), industri (25%), pembangkit listrik (20%), pembakaran sampah (10%), dan sumber lainnya (5%).",
+                "Kondisi cuaca sangat mempengaruhi dispersi polutan: Angin membantu menyebarkan polusi, hujan membersihkan udara, dan inversi suhu dapat menjebak polusi.",
+                "Topografi daerah mempengaruhi kualitas udara: Lembah dapat menjebak polusi, dataran tinggi memiliki udara lebih bersih, dan pantai mendapat angin laut yang membersihkan udara.",
+                "Faktor musiman: Musim kemarau memiliki polusi lebih tinggi, musim hujan membantu membersihkan udara, dan perubahan angin musiman mempengaruhi dispersi polutan.",
+                "Aktivitas manusia harian: Pagi hari (jam 6-9) dan sore hari (jam 17-19) memiliki polusi tertinggi karena aktivitas transportasi padat."
+            ],
+            "sumber polusi udara": [
+                "Sumber polusi udara dibagi menjadi dua kategori: sumber antropogenik (buatan manusia) dan sumber alami.",
+                "Sumber antropogenik utama: Kendaraan bermotor (CO, NOx, PM2.5), industri (SO2, partikel, VOC), pembangkit listrik (SO2, NOx, PM), dan pembakaran sampah (PM, dioxin).",
+                "Sumber alami: Kebakaran hutan (PM, CO), gunung berapi (SO2, partikel), debu gurun (PM10), dan emisi biogenik dari tumbuhan (VOC, pollen).",
+                "Sumber dalam ruangan: Asap rokok, produk pembersih kimia, cat dan furnitur (VOC), sistem HVAC, dan hewan peliharaan (alergen).",
+                "Sumber industri spesifik: Pabrik semen (PM, SO2), kilang minyak (VOC, SO2), pabrik kimia (berbagai polutan), dan industri tekstil (PM, VOC).",
+                "Sumber transportasi: Mobil pribadi, bus, truk, motor, pesawat, dan kapal yang menggunakan bahan bakar fosil menghasilkan berbagai polutan udara."
+            ],
+            "transportasi dan polusi": [
+                "Transportasi berkontribusi 40% dari total emisi polusi udara perkotaan, terutama dari kendaraan bermotor.",
+                "Polutan dari transportasi: Karbon monoksida (CO), nitrogen oksida (NOx), partikel halus (PM2.5), hidrokarbon, dan timbal.",
+                "Faktor yang mempengaruhi emisi transportasi: Jenis bahan bakar, usia kendaraan, kondisi mesin, kecepatan, dan kemacetan.",
+                "Kemacetan meningkatkan polusi: Kendaraan yang berhenti-mulai menghasilkan emisi 3-5 kali lebih tinggi dibanding kendaraan yang bergerak lancar.",
+                "Solusi transportasi bersih: Kendaraan listrik, transportasi umum, carpooling, bersepeda, dan berjalan kaki.",
+                "Kebijakan transportasi: Uji emisi kendaraan, zona bebas emisi, tarif kemacetan, dan insentif kendaraan ramah lingkungan."
+            ],
+            "industri dan polusi": [
+                "Industri berkontribusi 25% dari total emisi polusi udara global, dengan sektor energi dan manufaktur sebagai penyumbang terbesar.",
+                "Sektor industri dengan emisi tinggi: Pembangkit listrik batu bara, kilang minyak, pabrik semen, industri kimia, dan metalurgi.",
+                "Polutan industri utama: Sulfur dioksida (SO2), nitrogen oksida (NOx), partikel halus, logam berat, dan senyawa organik volatil (VOC).",
+                "Teknologi pengendalian emisi: Electrostatic precipitator (ESP), scrubber, catalytic converter, dan filter bag untuk mengurangi emisi industri.",
+                "Best practices industri: Penggunaan bahan bakar bersih, efisiensi energi, teknologi ramah lingkungan, dan sistem monitoring emisi real-time.",
+                "Regulasi industri: Standar emisi, izin lingkungan, audit emisi rutin, dan sanksi bagi pelanggar standar kualitas udara."
+            ],
+            "pembangkit listrik": [
+                "Pembangkit listrik berkontribusi 20% dari total emisi polusi udara global, terutama dari pembangkit berbahan bakar fosil.",
+                "Jenis pembangkit listrik berdasarkan emisi: Batu bara (emisi tertinggi), minyak bumi (sedang), gas alam (rendah), dan energi terbarukan (minimal).",
+                "Polutan dari pembangkit listrik: Sulfur dioksida (SO2), nitrogen oksida (NOx), partikel halus (PM2.5), karbon dioksida (CO2), dan merkuri.",
+                "Teknologi pembangkit bersih: Integrated Gasification Combined Cycle (IGCC), Carbon Capture and Storage (CCS), dan pembangkit energi terbarukan.",
+                "Energi terbarukan: Tenaga surya, angin, hidro, dan panas bumi menghasilkan emisi polusi udara yang minimal atau nol.",
+                "Efisiensi energi: Penggunaan teknologi efisien dapat mengurangi emisi hingga 30-50% dengan output listrik yang sama."
+            ],
+            "pembakaran sampah": [
+                "Pembakaran sampah berkontribusi 10% dari total emisi polusi udara, terutama dari pembakaran sampah terbuka dan incinerator yang tidak terkontrol.",
+                "Polutan dari pembakaran sampah: Partikel halus (PM2.5), dioxin, furan, logam berat, karbon monoksida (CO), dan hidrokarbon aromatik polisiklik (PAH).",
+                "Dampak pembakaran sampah: Kanker, gangguan reproduksi, kerusakan sistem saraf, dan gangguan pernapasan kronis.",
+                "Solusi pengelolaan sampah: Reduce, reuse, recycle (3R), composting, biogas, dan incinerator modern dengan teknologi pengendalian emisi.",
+                "Teknologi incinerator modern: Sistem kontrol emisi, filter partikel, scrubber gas, dan monitoring emisi real-time untuk meminimalkan dampak lingkungan.",
+                "Alternatif pembakaran: Daur ulang, composting organik, biogas dari sampah organik, dan waste-to-energy dengan teknologi bersih."
+            ],
+            "kebakaran hutan": [
+                "Kebakaran hutan adalah sumber polusi udara alami yang dapat menghasilkan emisi polutan dalam jumlah besar dalam waktu singkat.",
+                "Polutan dari kebakaran hutan: Partikel halus (PM2.5), karbon monoksida (CO), nitrogen oksida (NOx), dan senyawa organik volatil (VOC).",
+                "Faktor penyebab kebakaran: Musim kemarau panjang, suhu tinggi, kelembaban rendah, aktivitas manusia (sengaja/tidak sengaja), dan petir.",
+                "Dampak kebakaran hutan: Asap tebal dapat menyebar ratusan kilometer, mengurangi visibilitas, dan menyebabkan gangguan kesehatan pernapasan.",
+                "Monitoring kebakaran: Satelit NASA MODIS dan VIIRS untuk deteksi hotspot, sistem peringatan dini, dan pemodelan dispersi asap.",
+                "Pencegahan dan penanganan: Sistem deteksi dini, pemadaman cepat, pembuatan sekat bakar, dan edukasi masyarakat tentang bahaya kebakaran hutan."
+            ],
+            "gunung berapi": [
+                "Gunung berapi melepaskan berbagai gas dan partikel ke atmosfer yang dapat mempengaruhi kualitas udara lokal dan global.",
+                "Emisi gunung berapi: Sulfur dioksida (SO2), partikel halus, karbon dioksida (CO2), hidrogen klorida (HCl), dan hidrogen fluorida (HF).",
+                "Dampak emisi vulkanik: SO2 dapat membentuk aerosol sulfat yang memantulkan sinar matahari dan mempengaruhi iklim global.",
+                "Monitoring vulkanik: Sensor gas, kamera termal, satelit, dan sistem peringatan dini untuk memantau aktivitas vulkanik dan emisi gas.",
+                "Dampak kesehatan: Iritasi saluran pernapasan, gangguan mata, dan masalah kesehatan jangka panjang pada populasi yang terpapar.",
+                "Mitigasi dampak: Evakuasi penduduk, distribusi masker, monitoring kualitas udara real-time, dan sistem peringatan dini erupsi."
+            ],
+            "kondisi meteorologi": [
+                "Kondisi cuaca sangat mempengaruhi dispersi dan akumulasi polutan udara di atmosfer.",
+                "Faktor meteorologi utama: Kecepatan dan arah angin, suhu udara, kelembaban, tekanan atmosfer, dan stabilitas atmosfer.",
+                "Angin: Angin kencang membantu menyebarkan polusi, angin lemah menyebabkan akumulasi polutan, dan arah angin menentukan area yang terpapar.",
+                "Inversi suhu: Fenomena dimana suhu udara di permukaan lebih dingin daripada di atasnya, menyebabkan polutan terperangkap di dekat permukaan.",
+                "Hujan: Hujan dapat membersihkan udara dengan mencuci polutan dari atmosfer, namun juga dapat menyebabkan hujan asam.",
+                "Kelembaban: Kelembaban tinggi dapat meningkatkan pembentukan aerosol dan mempengaruhi reaksi kimia di atmosfer."
+            ],
+            "topografi dan geografi": [
+                "Topografi daerah sangat mempengaruhi pola dispersi polutan udara dan kualitas udara lokal.",
+                "Lembah dan cekungan: Cenderung menjebak polusi karena terbatasnya sirkulasi udara dan sering terjadi inversi suhu.",
+                "Dataran tinggi: Umumnya memiliki kualitas udara lebih baik karena sirkulasi udara yang lebih baik dan lebih sedikit sumber emisi.",
+                "Wilayah pantai: Mendapat manfaat dari angin laut yang membersihkan udara, namun juga dapat terpapar polusi dari aktivitas pelabuhan.",
+                "Pegunungan: Dapat berfungsi sebagai barrier yang menghalangi dispersi polutan, menyebabkan akumulasi di satu sisi.",
+                "Urban heat island: Efek panas perkotaan dapat meningkatkan pembentukan ozon dan mempengaruhi pola angin lokal."
+            ],
+            "aktivitas manusia harian": [
+                "Pola aktivitas manusia sehari-hari menciptakan fluktuasi kualitas udara yang dapat diprediksi.",
+                "Jam sibuk pagi (06:00-09:00): Polusi tinggi karena aktivitas transportasi menuju tempat kerja dan sekolah.",
+                "Jam siang (10:00-16:00): Polusi relatif rendah karena aktivitas transportasi berkurang dan kondisi meteorologi yang baik.",
+                "Jam sibuk sore (17:00-19:00): Polusi tinggi karena aktivitas transportasi pulang kerja dan sekolah.",
+                "Jam malam (20:00-05:00): Polusi rendah karena aktivitas manusia minimal, namun dapat terjadi akumulasi polutan.",
+                "Akhir pekan: Polusi umumnya lebih rendah karena berkurangnya aktivitas transportasi dan industri."
+            ],
+            "musim dan polusi": [
+                "Perubahan musim mempengaruhi kualitas udara melalui perubahan pola angin, suhu, kelembaban, dan aktivitas manusia.",
+                "Musim kemarau: Polusi tinggi karena berkurangnya hujan yang membersihkan udara, peningkatan kebakaran hutan, dan inversi suhu yang lebih sering.",
+                "Musim hujan: Polusi relatif rendah karena hujan membersihkan udara, namun dapat terjadi peningkatan kelembaban yang mempengaruhi kesehatan.",
+                "Musim panas: Peningkatan pembentukan ozon permukaan karena sinar matahari yang kuat dan suhu tinggi.",
+                "Musim dingin: Peningkatan penggunaan pemanas yang dapat meningkatkan emisi, dan inversi suhu yang lebih sering terjadi.",
+                "Musim transisi: Perubahan pola angin dan suhu dapat menyebabkan fluktuasi kualitas udara yang tidak menentu."
+            ],
+            
+            // Kementerian Kesehatan RI & Sumber Resmi Knowledge
+            "bahaya polusi udara kemkes": [
+                "Menurut Kementerian Kesehatan RI, polusi udara merupakan ancaman serius yang menyebabkan 7 juta kematian di seluruh dunia setiap tahun berdasarkan data WHO.",
+                "Indonesia termasuk negara dengan kualitas udara tidak sehat, dengan Jakarta sebagai kota dengan udara terburuk kelima di dunia menurut data AQI.",
+                "Konsentrasi PM2.5 di Jakarta saat ini nilainya lebih dari 10 kali nilai panduan kualitas udara tahunan WHO yang menimbulkan risiko kesehatan serius.",
+                "Polusi udara tidak hanya membahayakan kesehatan manusia, tetapi juga memicu pembentukan kabut asap, hujan asam, merusak tanaman dan hutan.",
+                "Kemkes menekankan pentingnya pemahaman bahaya polusi udara bagi kesehatan karena masih banyak orang yang mengabaikan dampaknya.",
+                "Sumber: https://ayosehat.kemkes.go.id/bahaya-polusi-udara-bagi-kesehatan - Portal resmi Kementerian Kesehatan RI."
+            ],
+            "dampak kesehatan polusi udara": [
+                "Dampak polusi udara pada kesehatan meliputi gangguan mata (iritasi, mata kering, konjungtivitis, glaucoma), peradangan hidung (rhinitis), dan penyakit asma.",
+                "Paparan polusi udara dapat menyebabkan Penyakit Paru Obstruktif Kronik (PPOK) yang bersifat progresif dan tidak dapat dipulihkan, serta kanker paru-paru dari zat karsinogenik.",
+                "Polusi udara mempengaruhi sistem kardiovaskular dengan membuat pembuluh darah lebih keras dan sempit, meningkatkan risiko penyakit jantung dan stroke.",
+                "Dampak pada kulit termasuk kanker kulit akibat polutan yang menempel dan menyumbat pori-pori, serta gangguan pada kehamilan seperti kelahiran prematur dan berat badan lahir rendah.",
+                "Polusi udara dapat menyebabkan gangguan kognitif, mempengaruhi otak dan menyebabkan gangguan belajar, memori, serta meningkatkan risiko dementia.",
+                "Menurut Kemkes, partikel polutan dapat masuk ke aliran darah melalui jantung dan paru-paru, menyebabkan peradangan sistemik yang merusak berbagai organ tubuh."
+            ],
+            "penyebab polusi udara indonesia": [
+                "Penyebab utama polusi udara di Indonesia: Emisi kendaraan (asap motor/mobil dari bahan bakar fosil), limbah asap industri (pabrik dan manufaktur), dan pembangkit listrik berbahan bakar fosil.",
+                "Pembangkit listrik menggunakan minyak bumi dan batu bara menghasilkan emisi gas nitrogen oksida, karbon dioksida, partikulat (PM), dan sulfur dioksida (SO2) yang menyumbang hampir 80% polusi udara.",
+                "Aktivitas pertanian dengan penggunaan pupuk berlebihan menghasilkan gas ammonia (NH3), salah satu gas paling berbahaya di atmosfer bumi.",
+                "Kebakaran hutan menghasilkan polutan berupa nitrogen dioksida (NO2), ozon, hidrokarbon aromatik, dan timbal yang berbahaya bagi kesehatan dan dapat menyebabkan perubahan iklim.",
+                "Aktivitas domestik seperti merokok, membakar sampah, penggunaan AC, pembersih rumah tangga, dan cat mencemari udara dalam ruangan dan lingkungan.",
+                "Menurut Kemkes, bahan pencemar PM2.5 berasal dari berbagai sumber di luar dan dalam ruangan yang saling berinteraksi membentuk polusi udara kompleks."
+            ],
+            "pencegahan polusi udara": [
+                "Langkah pencegahan menurut Kemkes: Pantau kualitas udara secara rutin melalui situs BMKG, gunakan masker KF 94 atau KN 95 saat polusi tinggi, dan kurangi aktivitas di luar ruangan.",
+                "Kurangi penggunaan kendaraan pribadi, lakukan uji emisi berkala, gunakan transportasi umum, bersepeda, atau berjalan kaki untuk mengurangi emisi transportasi.",
+                "Bijak menggunakan listrik dengan mematikan lampu dan peralatan elektronik yang tidak digunakan, karena pembangkit listrik merupakan penyumbang utama polutan.",
+                "Hindari rokok dan sumber polusi lainnya, jauhi tempat dengan tingkat polusi tinggi seperti pabrik dan jalan raya dengan lalu lintas padat.",
+                "Terapkan pola hidup sehat: makan makanan bergizi, minum vitamin, olahraga rutin, dan pastikan asupan cairan cukup untuk menjaga daya tahan tubuh.",
+                "Pelihara tanaman pembersih udara seperti palem bambu atau lidah mertua, bersihkan rumah dengan cara aman tanpa bahan kimia keras, dan hindari membakar sampah."
+            ],
+            "polusi udara perkotaan": [
+                "Menurut Prudential Indonesia, tinggal di perkotaan meningkatkan risiko paparan pencemaran udara karena konsentrasi sumber emisi yang tinggi dan terbatasnya ruang hijau.",
+                "Kota-kota besar memiliki masalah polusi udara yang kompleks: emisi kendaraan bermotor, industri, pembangkit listrik, dan aktivitas konstruksi yang berlangsung simultan.",
+                "Urban heat island effect di perkotaan dapat meningkatkan pembentukan ozon permukaan dan mempengaruhi pola dispersi polutan udara.",
+                "Penduduk perkotaan memiliki risiko kesehatan yang lebih tinggi karena paparan jangka panjang terhadap berbagai polutan udara yang berinteraksi.",
+                "Solusi perkotaan: pengembangan transportasi umum, zona hijau, kebijakan emisi kendaraan, dan perencanaan kota yang ramah lingkungan.",
+                "Menurut berbagai penelitian, penduduk perkotaan memiliki harapan hidup yang lebih pendek karena paparan polusi udara dibandingkan dengan penduduk pedesaan."
+            ],
+            "dampak polusi pada anak": [
+                "Anak-anak lebih rentan terhadap polusi udara karena sistem pernapasan dan kekebalan tubuh yang masih berkembang, serta tingkat pernapasan yang lebih cepat.",
+                "Paparan polusi udara pada anak dapat menyebabkan gangguan perkembangan paru-paru, asma, infeksi pernapasan berulang, dan gangguan pertumbuhan.",
+                "Menurut pakar kesehatan, polusi udara dapat mempengaruhi perkembangan kognitif anak, menyebabkan gangguan belajar dan konsentrasi di sekolah.",
+                "Anak-anak yang tinggal di daerah berpolusi tinggi memiliki risiko lebih besar mengalami alergi, eksim, dan gangguan perkembangan saraf.",
+                "Tips melindungi anak: Hindari membawa anak keluar saat kualitas udara buruk, gunakan masker yang sesuai ukuran, dan pastikan ventilasi rumah yang baik.",
+                "Sekolah harus memiliki protokol untuk mengurangi paparan polusi udara pada anak-anak, termasuk aktivitas dalam ruangan saat polusi tinggi."
+            ],
+            "dampak polusi pada lansia": [
+                "Lansia lebih rentan terhadap efek polusi udara karena penurunan fungsi paru-paru, sistem kekebalan tubuh yang melemah, dan kondisi kesehatan kronis yang sudah ada.",
+                "Paparan polusi udara pada lansia dapat memperburuk kondisi kesehatan kronis seperti penyakit jantung, diabetes, PPOK, dan hipertensi.",
+                "Menurut penelitian, lansia yang terpapar polusi udara memiliki risiko lebih tinggi mengalami stroke, serangan jantung, dan gangguan kognitif.",
+                "Polusi udara dapat mempercepat penuaan paru-paru dan meningkatkan risiko kanker paru-paru pada lansia yang memiliki riwayat merokok atau paparan polusi jangka panjang.",
+                "Tips melindungi lansia: Hindari aktivitas luar ruangan saat polusi tinggi, gunakan air purifier di rumah, konsultasi dokter secara rutin, dan pantau kondisi kesehatan.",
+                "Lansia dengan kondisi kesehatan kronis harus lebih waspada terhadap perubahan kualitas udara dan segera mencari bantuan medis jika mengalami gejala gangguan pernapasan."
+            ],
+            "kebakaran hutan dan polusi": [
+                "Menurut Reuters dan badan cuaca PBB, kebakaran hutan semakin sering terjadi dan menjadi sumber utama polusi udara global, terutama di musim kemarau.",
+                "Kebakaran hutan menghasilkan emisi polutan dalam jumlah besar: PM2.5, karbon monoksida, nitrogen oksida, dan senyawa organik volatil yang berbahaya.",
+                "Asap kebakaran hutan dapat menyebar ratusan kilometer, menyebabkan kabut asap tebal yang mengurangi visibilitas dan mengancam kesehatan masyarakat.",
+                "Dampak kebakaran hutan: Gangguan pernapasan akut, iritasi mata, eksaserbasi asma dan PPOK, serta peningkatan kunjungan ke rumah sakit karena masalah pernapasan.",
+                "Monitoring kebakaran hutan menggunakan satelit NASA MODIS dan VIIRS untuk deteksi hotspot dan pemodelan dispersi asap untuk peringatan dini.",
+                "Pencegahan: Sistem deteksi dini, pemadaman cepat, pembuatan sekat bakar, edukasi masyarakat, dan pengelolaan hutan yang berkelanjutan."
+            ],
+            "data satelit kualitas udara": [
+                "Penerapan data satelit dalam bidang kualitas udara dan kesehatan memungkinkan monitoring polusi udara secara real-time dan global dengan cakupan yang luas.",
+                "Satelit dapat mendeteksi berbagai polutan udara: PM2.5, PM10, nitrogen dioksida (NO2), sulfur dioksida (SO2), ozon, dan aerosol dari luar angkasa.",
+                "Data satelit NASA seperti MODIS, VIIRS, dan Sentinel-5P menyediakan informasi kualitas udara dengan resolusi temporal dan spasial yang tinggi.",
+                "Keunggulan data satelit: Cakupan global, monitoring real-time, deteksi hotspot kebakaran hutan, dan analisis tren polusi udara jangka panjang.",
+                "Aplikasi data satelit: Sistem peringatan dini polusi udara, pemodelan dispersi asap kebakaran hutan, dan penelitian dampak kesehatan polusi udara.",
+                "Menurut Vital Strategies, data satelit meningkatkan kemampuan prediksi dan respons terhadap kejadian polusi udara yang dapat mengancam kesehatan masyarakat."
+            ],
+            "pencemaran udara buleleng": [
+                "Dinas Lingkungan Hidup Buleleng mengidentifikasi sumber pencemaran udara: emisi kendaraan bermotor, industri, pembakaran sampah, dan aktivitas konstruksi.",
+                "Penyebab pencemaran udara di Buleleng: Lalu lintas padat, industri kecil dan menengah, pembakaran sampah domestik, dan debu dari aktivitas konstruksi.",
+                "Dampak pencemaran udara lokal: Gangguan pernapasan pada masyarakat, penurunan kualitas udara, dan potensi dampak pada sektor pariwisata.",
+                "Upaya pengendalian: Monitoring kualitas udara rutin, sosialisasi dampak pencemaran, dan koordinasi dengan berbagai pihak untuk mengurangi emisi.",
+                "Peran masyarakat: Mengurangi penggunaan kendaraan pribadi, tidak membakar sampah, dan melaporkan sumber pencemaran udara yang teridentifikasi.",
+                "Menurut DLH Buleleng, pengendalian pencemaran udara memerlukan partisipasi aktif dari semua pihak termasuk pemerintah, industri, dan masyarakat."
+            ],
+            "atasi dampak polusi kemkes": [
+                "Kemkes menekankan pentingnya 'Atasi Dampak Polusi Mulai dari Kita' dengan langkah-langkah praktis yang dapat dilakukan individu dan keluarga.",
+                "Langkah individu: Gunakan masker berkualitas saat polusi tinggi, hindari aktivitas luar ruangan saat kualitas udara buruk, dan jaga kesehatan dengan pola hidup sehat.",
+                "Langkah keluarga: Pastikan ventilasi rumah yang baik, gunakan air purifier jika perlu, hindari merokok di dalam rumah, dan tanam tanaman pembersih udara.",
+                "Langkah komunitas: Berpartisipasi dalam program penanaman pohon, kampanye transportasi ramah lingkungan, dan edukasi masyarakat tentang bahaya polusi udara.",
+                "Langkah pemerintah: Penguatan regulasi emisi, monitoring kualitas udara, dan pengembangan transportasi publik yang ramah lingkungan.",
+                "Menurut Kemkes, upaya mengatasi dampak polusi udara memerlukan kerja sama semua pihak dari tingkat individu hingga pemerintah untuk menciptakan lingkungan yang sehat."
+            ],
+            "10 cara mengatasi pencemaran": [
+                "10 cara mengatasi pencemaran udara menurut Detik Bali: Gunakan transportasi ramah lingkungan (sepeda, transportasi umum), kurangi penggunaan kendaraan pribadi.",
+                "Tanam pohon dan tanaman hijau untuk menyerap CO2 dan menghasilkan oksigen, serta gunakan energi terbarukan seperti panel surya dan energi angin.",
+                "Hindari membakar sampah dan terapkan prinsip 3R (Reduce, Reuse, Recycle), serta gunakan produk ramah lingkungan dan biodegradable.",
+                "Kurangi penggunaan listrik dengan mematikan peralatan yang tidak digunakan, gunakan lampu LED hemat energi, dan pilih peralatan dengan efisiensi energi tinggi.",
+                "Gunakan masker berkualitas saat polusi tinggi, hindari aktivitas luar ruangan saat kualitas udara buruk, dan pasang air purifier di rumah.",
+                "Dukung kebijakan pemerintah untuk mengurangi emisi, ikuti uji emisi kendaraan, dan berpartisipasi dalam program lingkungan hidup di komunitas.",
+                "Edukasi diri dan keluarga tentang dampak polusi udara, gunakan aplikasi monitoring kualitas udara, dan ajarkan anak-anak tentang pentingnya menjaga lingkungan.",
+                "Pilih produk dan layanan yang ramah lingkungan, kurangi konsumsi daging untuk mengurangi emisi dari peternakan, dan dukung industri yang menerapkan green technology.",
+                "Berpartisipasi dalam aksi lingkungan, bergabung dengan komunitas peduli lingkungan, dan ajak orang lain untuk menerapkan gaya hidup ramah lingkungan.",
+                "Laporkan sumber pencemaran udara yang teridentifikasi kepada pihak berwenang, dan dukung penelitian dan inovasi teknologi ramah lingkungan."
+            ]
+        };
+
+        // Custom AI Response Generator
+        function generateCustomAIResponse(userInput) {
+            const input = userInput.toLowerCase().trim();
+            
+            // Check for exact matches first
+            for (const [keyword, responses] of Object.entries(aiKnowledge)) {
+                if (input.includes(keyword)) {
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    return randomResponse;
+                }
+            }
+            
+            // Check for partial matches
+            for (const [keyword, responses] of Object.entries(aiKnowledge)) {
+                const words = keyword.split(' ');
+                let matchCount = 0;
+                
+                for (const word of words) {
+                    if (input.includes(word)) {
+                        matchCount++;
+                    }
+                }
+                
+                if (matchCount >= words.length * 0.5) {
+                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                    return randomResponse;
+                }
+            }
+            
+            // Default responses based on context
+            if (input.includes('halo') || input.includes('hai') || input.includes('hello')) {
+                return "Halo! Saya adalah AI assistant AeroPredict. Saya bisa membantu Anda dengan informasi tentang kualitas udara, programming, teknologi, kesehatan, dan topik lainnya. Ada yang bisa saya bantu?";
+            }
+            
+            if (input.includes('terima kasih') || input.includes('thanks')) {
+                return "Sama-sama! Senang bisa membantu Anda. Ada pertanyaan lain yang bisa saya jawab?";
+            }
+            
+            if (input.includes('siapa') || input.includes('what')) {
+                return "Saya adalah AI assistant AeroPredict, dibuat khusus untuk membantu pengguna dengan berbagai informasi. Saya memiliki pengetahuan tentang kualitas udara, teknologi, kesehatan, dan topik umum lainnya.";
+            }
+            
+            if (input.includes('bagaimana') || input.includes('how')) {
+                return "Saya dapat membantu menjelaskan berbagai topik. Coba tanyakan tentang kualitas udara, programming, kesehatan, atau teknologi. Saya akan memberikan penjelasan yang mudah dipahami!";
+            }
+            
+            if (input.includes('apa') || input.includes('what is')) {
+                return "Saya bisa menjelaskan berbagai konsep dan topik. Silakan ajukan pertanyaan yang lebih spesifik tentang topik yang Anda minati, seperti kualitas udara, programming, atau kesehatan.";
+            }
+            
+            // Learning capability - store new knowledge
+            if (input.includes('belajar') || input.includes('learn')) {
+                return "Saya selalu belajar dari interaksi dengan pengguna. Jika Anda memiliki informasi baru yang ingin saya ketahui, silakan bagikan! Saya akan mencoba mengingatnya untuk membantu pengguna lain.";
+            }
+            
+            // Fallback response with suggestions
+            const suggestions = [
+                "Saya belum memiliki informasi spesifik tentang topik tersebut. Tapi saya bisa membantu dengan:",
+                "",
+                "🌍 Kualitas udara dan polusi (data IQAir 2024)",
+                "🏙️ Ranking kota dan negara (Jakarta, Delhi, Hanoi)",
+                "📊 AQI dan monitoring udara",
+                "😷 Masker dan perlindungan diri",
+                "💡 Tips kesehatan udara dan pencegahan",
+                "🏠 Kualitas udara dalam ruangan",
+                "🌬️ Polutan udara (PM10, CO, SO2, NO2)",
+                "🤧 Reaksi alergi dan penyakit pernapasan",
+                "❤️ Kesehatan jantung dan kardiovaskular",
+                "🛡️ Sistem kekebalan tubuh",
+                "👶 Kesehatan anak-anak dan lansia",
+                "🏭 Keselamatan udara di tempat kerja",
+                "🌿 Pembersihan udara rumah tangga",
+                "🔍 Faktor yang mempengaruhi kualitas udara",
+                "🚗 Transportasi dan emisi kendaraan",
+                "🏭 Industri dan pembangkit listrik",
+                "🔥 Kebakaran hutan dan gunung berapi",
+                "🌪️ Kondisi cuaca dan meteorologi",
+                "🗻 Topografi dan geografi",
+                "⏰ Aktivitas manusia harian",
+                "🗓️ Musim dan fluktuasi polusi",
+                "🏛️ Kementerian Kesehatan RI (Kemkes)",
+                "🚨 Bahaya polusi udara menurut Kemkes",
+                "🩺 Dampak kesehatan polusi udara",
+                "🏭 Penyebab polusi udara Indonesia",
+                "🛡️ Pencegahan polusi udara Kemkes",
+                "🏙️ Polusi udara perkotaan",
+                "👶 Dampak polusi pada anak-anak",
+                "👴 Dampak polusi pada lansia",
+                "🔥 Kebakaran hutan dan polusi global",
+                "🛰️ Data satelit kualitas udara",
+                "🌿 10 cara mengatasi pencemaran udara",
+                "🚀 NASA dan Earth observation",
+                "🌫️ Atmosfer dan satelit NASA",
+                "☁️ Aerosol dan cuaca",
+                "🌪️ Badai dan perubahan iklim",
+                "🏥 Dampak kesehatan polusi udara (NASA research)",
+                "💀 Kematian dini dan beban penyakit global",
+                "🧪 Penelitian satelit dan epidemiologi",
+                "💰 Manfaat ekonomi udara bersih",
+                "🇮🇩 BMKG Indonesia (cuaca, iklim, geofisika)",
+                "🌡️ Anomali suhu dan perubahan iklim Indonesia",
+                "⚡ Gempa bumi dan tsunami (InaTEWS)",
+                "🌦️ Cuaca dan peringatan dini BMKG",
+                "💻 Programming dan teknologi (JavaScript, Python, HTML/CSS)",
+                "🤖 Machine learning dan AI",
+                "🌐 Internet dan web development",
+                "📚 Belajar dan pendidikan",
+                "💼 Karir dan bisnis",
+                "🏃‍♂️ Olahraga dan fitness",
+                "",
+                "Contoh pertanyaan: 'Bahaya polusi udara menurut Kemkes?', 'Dampak polusi udara pada kesehatan?', 'Cara mengatasi pencemaran udara?'"
+            ];
+            
+            return suggestions.join('\n');
+        }
+
+        // Initialize Custom AI
+        function initializeCustomAI() {
+            console.log('🤖 Initializing Custom AI...');
+            customAI.isActive = true;
+            updateAIStatus();
+            initializeMascot();
+            console.log('✅ Custom AI initialized successfully!');
+        }
+        
+        // Initialize AI Mascot
+        function initializeMascot() {
+            const mascot = document.getElementById('aiMascot');
+            const mascotFace = document.getElementById('mascotFace');
+            const mascotStatus = document.getElementById('mascotStatus');
+            
+            if (mascot && mascotFace && mascotStatus) {
+                // Set initial state
+                mascot.className = 'ai-mascot happy';
+                mascotFace.innerHTML = '';
+                mascotStatus.className = 'mascot-status';
+                
+                // Add click event
+                mascot.addEventListener('click', function() {
+                    animateMascot('happy');
+                    setTimeout(() => {
+                        animateMascot('normal');
+                    }, 1000);
+                });
+                
+                console.log('🎭 AI Mascot "Aero" initialized!');
+            }
+        }
+        
+        // Animate mascot based on context
+        function animateMascot(emotion) {
+            const mascot = document.getElementById('aiMascot');
+            const mascotFace = document.getElementById('mascotFace');
+            const mascotStatus = document.getElementById('mascotStatus');
+            
+            if (!mascot || !mascotFace || !mascotStatus) return;
+            
+            // Remove all emotion classes
+            mascot.className = 'ai-mascot';
+            
+            switch(emotion) {
+                case 'thinking':
+                    mascot.classList.add('thinking');
+                    mascotFace.innerHTML = '';
+                    mascotStatus.className = 'mascot-status';
+                    break;
+                case 'happy':
+                    mascot.classList.add('happy');
+                    mascotFace.innerHTML = '';
+                    mascotStatus.className = 'mascot-status';
+                    break;
+                case 'warning':
+                    mascot.classList.add('warning');
+                    mascotFace.innerHTML = '';
+                    mascotStatus.className = 'mascot-status';
+                    break;
+                case 'speaking':
+                    mascot.classList.add('speaking');
+                    mascotFace.innerHTML = '';
+                    mascotStatus.className = 'mascot-status';
+                    break;
+                case 'normal':
+                default:
+                    mascot.classList.add('happy');
+                    mascotFace.innerHTML = '';
+                    mascotStatus.className = 'mascot-status';
+                    break;
+            }
+        }
+        
+        // Update mascot based on AI response content
+        function updateMascotForResponse(response) {
+            const lowerResponse = response.toLowerCase();
+            
+            if (lowerResponse.includes('bahaya') || lowerResponse.includes('polusi tinggi') || lowerResponse.includes('warning')) {
+                animateMascot('warning');
+            } else if (lowerResponse.includes('tips') || lowerResponse.includes('solusi') || lowerResponse.includes('baik')) {
+                animateMascot('happy');
+            } else if (lowerResponse.includes('terima kasih') || lowerResponse.includes('sama-sama')) {
+                animateMascot('happy');
+            } else {
+                animateMascot('normal');
+            }
+            
+            // Return to normal after 3 seconds
+            setTimeout(() => {
+                animateMascot('normal');
+            }, 3000);
+        }
+
+        // Auto transition from splash to chat interface
+        window.addEventListener('load', function() {
+            // Initialize Custom AI
+            setTimeout(() => {
+                initializeCustomAI();
+            }, 1000); // Wait 1 second
+            
+            setTimeout(function() {
+                const splashScreen = document.getElementById('splashScreen');
+                const chatInterface = document.getElementById('chatInterface');
+                
+                // Fade out splash screen
+                splashScreen.style.opacity = '0';
+                
+                // After fade out, hide splash and show chat
+                setTimeout(function() {
+                    splashScreen.style.display = 'none';
+                    chatInterface.style.display = 'block';
+                    chatInterface.style.opacity = '0';
+                    
+                    // Fade in chat interface
+                    setTimeout(function() {
+                        chatInterface.style.opacity = '1';
+                    }, 100);
+                }, 500);
+            }, 3000); // Show splash for 3 seconds
+        });
+
+        // AI Chat functionality
+        const aiResponses = {
+            // Air Quality responses
+            'air': 'Current air quality in Jakarta shows AQI 85 (Moderate). Recommendation: Reduce outdoor activities for sensitive groups.',
+            'pollution': 'Air pollution consists of PM2.5, PM10, NO2, O3, CO, and SO2. PM2.5 is the most dangerous particle as it can enter the lungs.',
+            'aqi': 'AQI (Air Quality Index) is an air quality indicator from 0-500. 0-50: Good, 51-100: Moderate, 101-150: Unhealthy for sensitive groups.',
+            'pm2.5': 'PM2.5 are fine particles with diameter less than 2.5 micrometers. Safe level: <25 μg/m³, Dangerous: >35 μg/m³.',
+            
+            // Health responses
+            'health': 'Poor air quality can cause eye, nose, throat irritation, and worsen asthma and heart disease.',
+            'asthma': 'Asthma patients are very vulnerable to air pollution. Use N95 masks, avoid outdoor activities when AQI is high.',
+            'mask': 'N95 or KN95 masks effectively protect against PM2.5. Ensure the mask fits tightly and replace every 8 hours of use.',
+            
+            // Weather responses
+            'weather': 'Weather affects air quality. Strong winds can spread pollution, while calm weather traps pollution.',
+            'rain': 'Rain can clean the air of pollutant particles, improving air quality after rain.',
+            
+            // General responses
+            'hello': 'Hello! I am AeroPredict AI Assistant. I am ready to help answer questions about air quality and health.',
+            'thanks': 'You\'re welcome! Feel free to ask again about air quality and environmental health.',
+            'help': 'I can help with: air quality, health, pollution, AQI, PM2.5, weather, and health recommendations.',
+            'hi': 'Hi! I am AeroPredict AI Assistant. How is the air around you today?',
+            'welcome': 'Welcome to AeroPredict! I am ready to help you with air quality and health information.',
+            
+            // Default responses
+            'default': [
+                'Sorry, I don\'t understand your question yet. Try asking about air quality, health, or pollution.',
+                'I focus on air quality and health topics. Can you ask about AQI, PM2.5, or pollution impact?',
+                'For more specific information, please ask about air quality, health, or environment.',
+                'I can help with questions about air pollution, health, and environmental recommendations.'
+            ]
+        };
+
+        // Enhanced AI Response function with Custom AI
+        async function getAIResponse(message) {
+            // If Custom AI is available, use it for intelligent responses
+            if (customAI.isActive) {
+                try {
+                    console.log('🤖 Using Custom AI...');
+                    // Simulate thinking delay for realistic AI experience
+                    await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+                    
+                    const response = generateCustomAIResponse(message);
+                    console.log('✅ Custom AI response generated:', response);
+                    return response;
+                } catch (error) {
+                    console.error('❌ Custom AI error:', error);
+                    // Fallback to local responses if Custom AI fails
+                    return getLocalAIResponse(message);
+                }
+            } else {
+                console.log('⚠️ Custom AI not available, using fallback');
+                // Fallback to local responses if Custom AI is not available
+                return getLocalAIResponse(message);
+            }
+        }
+        
+        // Local AI responses as fallback (focused on air quality topics)
+        function getLocalAIResponse(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Check for specific keywords related to air quality
+            for (const [keyword, response] of Object.entries(aiResponses)) {
+                if (lowerMessage.includes(keyword)) {
+                    return response;
+                }
+            }
+            
+            // For non-air quality topics, provide a helpful message
+            return "Maaf, saya adalah AeroPredict AI Assistant yang khusus membantu dengan topik kualitas udara, polusi, dan kesehatan lingkungan. Silakan bertanya tentang hal-hal tersebut, atau gunakan Gemini AI untuk pertanyaan lainnya.";
+        }
+
+        function addMessageToChat(message, isUser = true) {
+            const chatContent = document.querySelector('.chat-content');
+            
+            // Hide initial elements when first message is added
+            const sparkleIcons = chatContent.querySelector('.sparkle-icons');
+            const chatPrompt = chatContent.querySelector('.chat-prompt');
+            
+            if (sparkleIcons && chatPrompt && isUser) {
+                sparkleIcons.style.display = 'none';
+                chatPrompt.style.display = 'none';
+                chatContent.style.justifyContent = 'flex-start';
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            
+            if (isUser) {
+                messageDiv.innerHTML = `
+                    <div class="message-bubble user-bubble">
+                        ${message}
+                    </div>
+                `;
+            } else {
+                messageDiv.innerHTML = `
+                    <div class="message-bubble ai-bubble">
+                        <div class="ai-avatar">🤖</div>
+                        <div class="message-text">${message}</div>
+                    </div>
+                `;
+            }
+            
+            chatContent.appendChild(messageDiv);
+            chatContent.scrollTop = chatContent.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                console.log('📤 User message:', message);
+                console.log('🤖 Custom AI status:', customAI.isActive ? 'Active' : 'Inactive');
+                
+                // Add user message to chat
+                addMessageToChat(message, true);
+                
+                // Clear input
+                input.value = '';
+                
+                // Show typing indicator and animate mascot thinking
+                const chatContent = document.querySelector('.chat-content');
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'typing-indicator';
+                typingDiv.innerHTML = `
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                `;
+                chatContent.appendChild(typingDiv);
+                chatContent.scrollTop = chatContent.scrollHeight;
+                
+                // Animate mascot thinking
+                animateMascot('thinking');
+                
+                try {
+                    // Get AI response (async with Gemini)
+                    console.log('🔄 Getting AI response...');
+                    const aiResponse = await getAIResponse(message);
+                    console.log('📥 AI response received:', aiResponse);
+                    
+                    // Remove typing indicator
+                    typingDiv.remove();
+                    
+                    // Animate mascot speaking
+                    animateMascot('speaking');
+                    
+                    // Add AI response to chat
+                    addMessageToChat(aiResponse, false);
+                    
+                    // Update mascot based on response content
+                    updateMascotForResponse(aiResponse);
+                    
+                    // Update status after successful response
+                    updateAIStatus();
+                } catch (error) {
+                    console.error('❌ Error getting AI response:', error);
+                    
+                    // Remove typing indicator
+                    typingDiv.remove();
+                    
+                    // Animate mascot warning
+                    animateMascot('warning');
+                    
+                    // Show error message
+                    addMessageToChat('Maaf, terjadi kesalahan saat memproses pertanyaan Anda. Silakan coba lagi.', false);
+                    
+                    // Return mascot to normal after showing error
+                    setTimeout(() => {
+                        animateMascot('normal');
+                    }, 2000);
+                }
+            }
+        }
+
+        // Allow sending message with Enter key
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Add status indicator for Gemini AI
+        function updateAIStatus() {
+            const chatHeader = document.querySelector('.chat-header');
+            if (chatHeader) {
+                // Remove existing status if any
+                const existingStatus = document.getElementById('aiStatus');
+                if (existingStatus) {
+                    existingStatus.remove();
+                }
+                
+                const statusDiv = document.createElement('div');
+                statusDiv.id = 'aiStatus';
+                statusDiv.style.cssText = `
+                    position: absolute;
+                    top: 10px;
+                    right: 20px;
+                    background: ${customAI.isActive ? '#4CAF50' : '#FF9800'};
+                    color: white;
+                    padding: 4px 8px;
+                    border-radius: 12px;
+                    font-size: 12px;
+                    font-weight: 500;
+                `;
+                statusDiv.innerHTML = customAI.isActive ? '🤖 Custom AI Active' : '⚠️ Fallback Mode';
+                chatHeader.style.position = 'relative';
+                chatHeader.appendChild(statusDiv);
+                
+                console.log(`Status updated: ${customAI.isActive ? 'Custom AI Active' : 'Fallback Mode'}`);
+            }
+        }
+        
+        // Update status immediately and periodically
+        setTimeout(updateAIStatus, 2000);
+        setTimeout(updateAIStatus, 5000);
+
+        // Click to skip splash screen
+        document.getElementById('splashScreen').addEventListener('click', function() {
+            const splashScreen = document.getElementById('splashScreen');
+            const chatInterface = document.getElementById('chatInterface');
+            
+            splashScreen.style.opacity = '0';
+            
+            setTimeout(function() {
+                splashScreen.style.display = 'none';
+                chatInterface.style.display = 'block';
+                chatInterface.style.opacity = '0';
+                
+                setTimeout(function() {
+                    chatInterface.style.opacity = '1';
+                }, 100);
+            }, 500);
+        });
+    </script>
+
+    <script>
+        // Initialize ChatBot page
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('ChatBot page initialized');
+        });
+    </script>
+</body>
+</html>

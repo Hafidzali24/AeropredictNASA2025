@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroPredict - Air & Weather Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Inter', Arial, sans-serif;
+            min-height: 100vh;
+            color: #fff;
+            position: relative;
+        }
+        #map {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+        }
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2c5282 100%);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            height: 80px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(30,60,114,0.15);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 16px rgba(44, 90, 160, 0.3);
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .logo-icon::before {
+            content: '🌍';
+            font-size: 24px;
+            z-index: 2;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+        
+        .navbar .logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.2;
+        }
+        
+        .logo-main {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .logo-tagline {
+            font-size: 0.7rem;
+            font-weight: 400;
+            opacity: 0.8;
+            margin-top: -2px;
+        }
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+            justify-content: center;
+            margin: 0 24px;
+            max-width: 600px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        
+        .navbar nav::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .navbar nav a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-width: fit-content;
+        }
+        
+        .navbar nav a:hover {
+            color: #ffe600;
+            background: rgba(255, 230, 0, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        .navbar nav a.active {
+            color: #ffe600;
+            background: rgba(255, 230, 0, 0.15);
+        }
+        
+        .search-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        
+        #searchBox {
+            padding: 10px 16px;
+            border-radius: 25px;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 0.9rem;
+            width: 180px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+        
+        #searchBox::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+        
+        #searchBox:focus {
+            outline: none;
+            border-color: #ffe600;
+            background: rgba(255,255,255,0.15);
+            width: 220px;
+        }
+
+        /* Search marker animations */
+        .search-marker {
+            animation: searchPulse 2s infinite;
+        }
+
+        @keyframes searchPulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .navbar .cta {
+            background: linear-gradient(135deg, #ffe600 0%, #ffd700 100%);
+            color: #1e3c72;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(255, 230, 0, 0.3);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .navbar .cta:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 230, 0, 0.4);
+        }
+
+        .navbar .cta:disabled {
+            background: linear-gradient(135deg, #cccccc 0%, #aaaaaa 100%);
+            color: #666666;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar .cta:disabled:hover {
+            transform: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Auth Buttons Styles */
+        .auth-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .auth-btn {
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .auth-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .auth-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+        }
+
+        .auth-btn.primary:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Restricted Navigation */
+        .restricted-nav {
+            display: none !important;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e3c72 0%, #2c5282 100%);
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease-out;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 30px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header h2 {
+            color: white;
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .close {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: white;
+        }
+
+        .modal form {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #ffe600;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 0 3px rgba(255, 230, 0, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ffe600 0%, #ffd700 100%);
+            color: #1e3c72;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 230, 0, 0.4);
+        }
+
+        .modal-switch {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .modal-switch a {
+            color: #ffe600;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .modal-switch a:hover {
+            text-decoration: underline;
+        }
+        @media (max-width: 1200px) {
+            .navbar {
+                padding: 0 20px;
+            }
+            
+            .navbar nav {
+                gap: 12px;
+                margin: 0 16px;
+            }
+            
+            .navbar nav a {
+                font-size: 0.85rem;
+                padding: 6px 10px;
+            }
+            
+            #searchBox {
+                width: 140px;
+            }
+            
+            #searchBox:focus {
+                width: 170px;
+            }
+            
+            .navbar .cta {
+                padding: 10px 16px;
+                font-size: 0.85rem;
+            }
+        }
+        
+        @media (max-width: 1024px) {
+            .navbar {
+                padding: 0 16px;
+            }
+            
+            .navbar nav {
+                gap: 10px;
+                margin: 0 12px;
+            }
+            
+            .navbar nav a {
+                font-size: 0.8rem;
+                padding: 6px 8px;
+            }
+            
+            #searchBox {
+                width: 120px;
+            }
+            
+            #searchBox:focus {
+                width: 150px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                height: auto;
+                padding: 16px;
+                gap: 16px;
+                position: relative;
+            }
+            
+            .logo-container {
+                align-self: center;
+                order: 1;
+            }
+            
+            .navbar nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 8px;
+                margin: 0;
+                order: 2;
+                max-width: none;
+                overflow: visible;
+            }
+            
+            .navbar nav a {
+                font-size: 0.8rem;
+                padding: 6px 10px;
+            }
+            
+            .search-container {
+                width: 100%;
+                justify-content: center;
+                order: 3;
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            #searchBox {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .navbar .cta {
+                width: 100%;
+                max-width: 200px;
+                padding: 12px;
+                text-align: center;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .navbar {
+                padding: 12px;
+                position: relative;
+            }
+            
+            .logo-container {
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .logo-icon::before {
+                font-size: 20px;
+            }
+            
+            .logo-main {
+                font-size: 1.5rem;
+            }
+            
+            .logo-tagline {
+                font-size: 0.6rem;
+            }
+            
+            .navbar nav {
+                gap: 6px;
+            }
+            
+            .navbar nav a {
+                font-size: 0.75rem;
+                padding: 4px 8px;
+            }
+            
+            .search-container {
+                gap: 8px;
+            }
+            
+            #searchBox {
+                font-size: 0.85rem;
+                padding: 8px 12px;
+            }
+            
+            .navbar .cta {
+                font-size: 0.8rem;
+                padding: 10px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Map Controls -->
+    <div id="mapControls" style="position: absolute; top: 120px; right: 20px; z-index: 1000; background: rgba(255,255,255,0.95); border-radius: 12px; padding: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); backdrop-filter: blur(10px); min-width: 200px;">
+        <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 0.9rem; font-weight: 600;">Outdoor</h4>
+        
+        <div style="margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: #2c3e50;">
+                <input type="checkbox" id="airQualityStations" checked style="margin: 0;">
+                <i class="fas fa-cloud" style="color: #3498db; width: 16px;"></i>
+                Air Quality Stations
+            </label>
+        </div>
+        
+        <div style="margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: #2c3e50;">
+                <input type="checkbox" id="fireStations" checked style="margin: 0;">
+                <i class="fas fa-fire" style="color: #e74c3c; width: 16px;"></i>
+                Fire Stations
+            </label>
+        </div>
+        
+        <div style="margin-bottom: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: #2c3e50;">
+                <input type="checkbox" id="windStations" checked style="margin: 0;">
+                <i class="fas fa-wind" style="color: #27ae60; width: 16px;"></i>
+                Wind Stations
+            </label>
+        </div>
+        
+        <div style="border-top: 1px solid rgba(0,0,0,0.1); padding-top: 12px; margin-top: 12px;">
+            <h4 style="margin: 0 0 8px 0; color: #2c3e50; font-size: 0.9rem; font-weight: 600;">Indoor</h4>
+            
+            <div style="margin-bottom: 8px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: #2c3e50;">
+                    <input type="checkbox" id="cleanAirFacilities" checked style="margin: 0;">
+                    <i class="fas fa-leaf" style="color: #27ae60; width: 16px;"></i>
+                    Clean Air Facilities
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- AQI Legend -->
+    <div id="aqiLegend" style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255,255,255,0.95); border-radius: 12px; padding: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); backdrop-filter: blur(10px);">
+        <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 0.9rem; font-weight: 600; text-align: center;">Air Quality Index (AQI)</h4>
+        <div style="display: flex; gap: 4px; align-items: center;">
+            <div style="width: 20px; height: 12px; background: #00e400; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Good</span>
+            <div style="width: 20px; height: 12px; background: #ffff00; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Moderate</span>
+            <div style="width: 20px; height: 12px; background: #ff7e00; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Unhealthy</span>
+            <div style="width: 20px; height: 12px; background: #ff0000; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Unhealthy for Sensitive Groups</span>
+            <div style="width: 20px; height: 12px; background: #8f3f97; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Very Unhealthy</span>
+            <div style="width: 20px; height: 12px; background: #7e0023; border-radius: 2px;"></div>
+            <span style="font-size: 0.75rem; color: #2c3e50;">Hazardous</span>
+        </div>
+    </div>
+
+    <!-- AQI Panel -->
+    <div id="aqiPanel" style="position: absolute; top: 120px; left: 20px; z-index: 1000; background: rgba(255,255,255,0.95); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); backdrop-filter: blur(10px); min-width: 280px; max-width: 320px; display: none;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <i class="fas fa-map-marker-alt" style="color: #e74c3c;"></i>
+            <span style="font-size: 0.8rem; color: #7f8c8d;">Stasiun</span>
+        </div>
+        
+        <div style="margin-bottom: 12px;">
+            <h3 id="aqiLocation" style="margin: 0 0 4px 0; color: #2c3e50; font-size: 1.1rem; font-weight: 600;"></h3>
+            <p id="aqiTime" style="margin: 0 0 8px 0; color: #7f8c8d; font-size: 0.8rem;"></p>
+        </div>
+        
+        <!-- AQI Display -->
+        <div id="aqiDisplay" style="background: linear-gradient(135deg, #ff7e00 0%, #ff9500 100%); border-radius: 12px; padding: 16px; margin-bottom: 12px; text-align: center;">
+            <div style="font-size: 2.5rem; font-weight: bold; color: white; margin-bottom: 4px;">106</div>
+            <div style="color: white; font-size: 0.9rem; margin-bottom: 8px;">AQI US</div>
+            <div style="color: white; font-size: 0.8rem; font-weight: 500;">Unhealthy for Sensitive Groups</div>
+            <div style="margin-top: 8px;">
+                <i class="fas fa-user" style="color: white; font-size: 1.2rem;"></i>
+            </div>
+        </div>
+        
+        <!-- Main Pollutant -->
+        <div style="margin-bottom: 12px;">
+            <div style="font-size: 0.85rem; color: #7f8c8d; margin-bottom: 4px;">Main pollutants:</div>
+            <div style="font-weight: 600; color: #2c3e50; font-size: 0.9rem;">PM2.5</div>
+            <div style="font-size: 0.8rem; color: #7f8c8d;">37.7 µg/m³</div>
+        </div>
+        
+        <!-- Weather Info -->
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 12px; background: rgba(52, 152, 219, 0.1); border-radius: 8px;">
+            <div style="font-size: 1.5rem;">33°</div>
+            <div style="flex: 1;">
+                <div style="font-size: 1.2rem;">☁️</div>
+                <div style="font-size: 0.8rem; color: #7f8c8d;">Broken clouds</div>
+            </div>
+        </div>
+        
+        <!-- Action Button -->
+        <button id="aqiDetailBtn" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(52, 152, 219, 0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+            Lihat detail →
+        </button>
+    </div>
+
+    <!-- Detailed Info Panel -->
+    <div id="detailPanel" style="position: fixed; top: 120px; left: 20px; z-index: 10000; background: rgba(255,255,255,0.98); border-radius: 12px; padding: 20px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); backdrop-filter: blur(15px); min-width: 320px; max-width: 380px; display: none; border: 2px solid rgba(52, 152, 219, 0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-map-marker-alt" style="color: #e74c3c;"></i>
+                <span style="font-size: 0.8rem; color: #7f8c8d;">Stasiun</span>
+            </div>
+            <button id="closeDetailBtn" style="background: none; border: none; color: #7f8c8d; cursor: pointer; font-size: 1.2rem;" onclick="document.getElementById('detailPanel').style.display='none'">×</button>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <h3 id="detailLocation" style="margin: 0 0 4px 0; color: #2c3e50; font-size: 1.2rem; font-weight: 600;"></h3>
+            <p id="detailTime" style="margin: 0 0 8px 0; color: #7f8c8d; font-size: 0.9rem;"></p>
+        </div>
+        
+        <!-- AQI Display -->
+        <div id="detailAQIDisplay" style="background: linear-gradient(135deg, #ff7e00 0%, #ff9500 100%); border-radius: 12px; padding: 20px; margin-bottom: 16px; text-align: center;">
+            <div style="font-size: 3rem; font-weight: bold; color: white; margin-bottom: 4px;">106</div>
+            <div style="color: white; font-size: 1rem; margin-bottom: 8px;">AQI US</div>
+            <div style="color: white; font-size: 0.9rem; font-weight: 500; margin-bottom: 12px;">Unhealthy for Sensitive Groups</div>
+            <div style="margin-top: 12px;">
+                <i class="fas fa-user" style="color: white; font-size: 1.5rem;"></i>
+            </div>
+        </div>
+        
+        <!-- Main Pollutant -->
+        <div style="background: rgba(231, 76, 60, 0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+            <div style="font-size: 0.9rem; color: #7f8c8d; margin-bottom: 6px;">Main pollutants:</div>
+            <div style="font-weight: 600; color: #2c3e50; font-size: 1rem; margin-bottom: 4px;">PM2.5</div>
+            <div style="font-size: 0.9rem; color: #7f8c8d;">37.7 µg/m³</div>
+        </div>
+        
+        <!-- Weather Info -->
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; background: rgba(52, 152, 219, 0.1); border-radius: 8px;">
+            <div style="font-size: 2rem; font-weight: bold; color: #2c3e50;">33°</div>
+            <div style="flex: 1;">
+                <div style="font-size: 1.5rem; margin-bottom: 4px;">☁️</div>
+                <div style="font-size: 0.9rem; color: #7f8c8d;">Broken clouds</div>
+            </div>
+        </div>
+        
+        <!-- Additional Info -->
+        <div style="background: rgba(155, 89, 182, 0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+            <div style="font-size: 0.9rem; font-weight: 600; color: #2c3e50; margin-bottom: 8px;">Air Details</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.85rem;">
+                <div><strong>PM2.5:</strong> 37.7 µg/m³</div>
+                <div><strong>PM10:</strong> 45.2 µg/m³</div>
+                <div><strong>NO₂:</strong> 12.1 µg/m³</div>
+                <div><strong>O₃:</strong> 28.5 µg/m³</div>
+            </div>
+        </div>
+        
+        <!-- Health Recommendations -->
+        <div style="background: rgba(39, 174, 96, 0.1); border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+            <div style="font-size: 0.9rem; font-weight: 600; color: #2c3e50; margin-bottom: 8px;">Health Recommendations</div>
+            <div style="font-size: 0.85rem; color: #7f8c8d; line-height: 1.4;">
+                Sensitive groups should avoid outdoor activities. Use a mask if you must go outside.
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 8px;">
+            <button id="shareDetailBtn" style="flex: 1; padding: 10px; background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); color: white; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+                <i class="fas fa-share"></i> Share
+            </button>
+            <button id="forecastDetailBtn" style="flex: 1; padding: 10px; background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+                <i class="fas fa-chart-line"></i> Forecast
+            </button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+    <div class="navbar">
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            <div class="logo">
+                <div class="logo-main">AeroPredict</div>
+                <div class="logo-tagline">Intelligent Air Quality Solutions</div>
+            </div>
+        </div>
+        
+        <nav id="mainNav">
+            <a href="index.html">Home</a>
+            <a href="dashboard.html" class="active">Dashboard</a>
+            <a href="Healty.html" class="restricted-nav">Healthy</a>
+            <a href="AirQuality.html" class="restricted-nav">Air Quality</a>
+            <a href="ChatBot.html" class="restricted-nav">ChatBot</a>
+            <a href="About Us.html" class="restricted-nav">About Us</a>
+            <a href="News.html" class="restricted-nav">News</a>
+        </nav>
+        
+        <div class="auth-buttons" id="authButtons" style="display: none;">
+            <button class="auth-btn" onclick="showLoginModal()">Login</button>
+            <button class="auth-btn primary" onclick="showSignupModal()">Sign Up</button>
+        </div>
+        
+        <div class="search-container">
+            <input id="searchBox" type="text" placeholder="Search city/country...">
+            <button class="cta" id="exploreBtn" onclick="exploreLocation()">
+                <i class="fas fa-rocket"></i>
+                Explore
+            </button>
+        </div>
+    </div>
+
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard initialized');
+        });
+
+
+        // Set world bounds for full global panning
+        var southWest = L.latLng(-85.05112878, -180);
+        var northEast = L.latLng(85.05112878, 180);
+        var bounds = L.latLngBounds(southWest, northEast);
+        // Initialize Leaflet map
+        // Layer control variables - moved to top to avoid undefined errors
+        var weatherMarkers = [];
+        var fireMarkers = [];
+        var windMarkers = [];
+        var airQualityOverlay = null;
+
+        var map = L.map('map', {
+            center: [-2.0, 118.0], // Center on Indonesia
+            zoom: 5, // Better zoom level for Indonesia
+            minZoom: 2,
+            maxZoom: 15, // Allow more zoom for city details
+            worldCopyJump: true,
+            maxBounds: bounds,
+            maxBoundsViscosity: 1.0 // Prevent panning outside the world
+        });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+        
+        // API Configuration (using demo data for localhost testing)
+        const OPENWEATHER_API_KEY = 'demo'; // Replace with your OpenWeatherMap API key
+        const WAQI_API_KEY = 'demo'; // Replace with your WAQI API key
+        const USE_DEMO_DATA = true; // Set to false when using real API keys
+        
+        // Air quality data for Indonesia cities (same as AirQuality.html)
+        const airQualityLocations = [
+            // Jawa - High pollution areas (based on IQAir Jakarta ranking #3 globally)
+            {name: 'Jakarta (Kemayoran)', lat: -6.2088, lon: 106.8456, aqi: 134, pm25: 70, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Surabaya', lat: -7.2575, lon: 112.7521, aqi: 95, pm25: 55, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Semarang', lat: -6.9667, lon: 110.4167, aqi: 88, pm25: 51, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Bandung', lat: -6.9175, lon: 107.6191, aqi: 78, pm25: 45, status: 'Moderate', category: 'moderate'},
+            {name: 'Malang', lat: -7.9797, lon: 112.6304, aqi: 82, pm25: 33, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Yogyakarta', lat: -7.7956, lon: 110.3694, aqi: 75, pm25: 25, status: 'Moderate', category: 'moderate'},
+            {name: 'Solo', lat: -7.5755, lon: 110.8243, aqi: 80, pm25: 30, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Cirebon', lat: -6.7320, lon: 108.5523, aqi: 86, pm25: 40, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Bogor', lat: -6.5969, lon: 106.8067, aqi: 79, pm25: 35, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Tangerang', lat: -6.1781, lon: 106.6303, aqi: 87, pm25: 45, status: 'Unhealthy', category: 'unhealthy'},
+            
+            // Sumatra
+            {name: 'Medan', lat: 3.5952, lon: 98.6722, aqi: 95, pm25: 50, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Palembang', lat: -2.9909, lon: 104.7565, aqi: 82, pm25: 25, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Pekanbaru', lat: 0.5267, lon: 101.4517, aqi: 89, pm25: 45, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Bandar Lampung', lat: -5.3971, lon: 105.2668, aqi: 84, pm25: 40, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Batam', lat: 1.0456, lon: 104.0305, aqi: 91, pm25: 35, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Banda Aceh', lat: 5.5483, lon: 95.3238, aqi: 68, pm25: 20, status: 'Moderate', category: 'moderate'},
+            {name: 'Jambi', lat: -1.6099, lon: 103.6074, aqi: 76, pm25: 35, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Bengkulu', lat: -3.7956, lon: 102.2592, aqi: 71, pm25: 20, status: 'Moderate', category: 'moderate'},
+            
+            // Kalimantan - Better air quality
+            {name: 'Balikpapan', lat: -1.2379, lon: 116.8529, aqi: 77, pm25: 25, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Samarinda', lat: -0.5021, lon: 117.1536, aqi: 81, pm25: 12, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Pontianak', lat: -0.0263, lon: 109.3425, aqi: 74, pm25: 20, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Banjarmasin', lat: -3.3199, lon: 114.5928, aqi: 69, pm25: 15, status: 'Moderate', category: 'moderate'},
+            {name: 'Palangkaraya', lat: -2.2081, lon: 113.9135, aqi: 66, pm25: 8, status: 'Moderate', category: 'moderate'},
+            
+            // Sulawesi
+            {name: 'Makassar', lat: -5.1477, lon: 119.4327, aqi: 73, pm25: 25, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Manado', lat: 1.4748, lon: 124.8421, aqi: 72, pm25: 20, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Palu', lat: -0.8959, lon: 119.8597, aqi: 70, pm25: 18, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Kendari', lat: -3.9678, lon: 122.5948, aqi: 68, pm25: 15, status: 'Moderate', category: 'moderate'},
+            
+            // Papua - Best air quality
+            {name: 'Jayapura', lat: -2.5916, lon: 140.6690, aqi: 45, pm25: 8, status: 'Baik', category: 'good'},
+            {name: 'Merauke', lat: -8.4932, lon: 140.4019, aqi: 42, pm25: 6, status: 'Baik', category: 'good'},
+            
+            // Bali - Tourist areas
+            {name: 'Denpasar', lat: -8.6705, lon: 115.2126, aqi: 65, pm25: 18, status: 'Moderate', category: 'moderate'},
+            {name: 'Ubud', lat: -8.5069, lon: 115.2625, aqi: 48, pm25: 10, status: 'Baik', category: 'good'},
+            
+            // Nusa Tenggara
+            {name: 'Mataram', lat: -8.5833, lon: 116.1167, aqi: 62, pm25: 15, status: 'Moderate', category: 'moderate'},
+            {name: 'Kupang', lat: -10.1772, lon: 123.6070, aqi: 58, pm25: 12, status: 'Moderate', category: 'moderate'},
+            
+            // Additional major cities
+            {name: 'Bekasi', lat: -6.2383, lon: 106.9756, aqi: 89, pm25: 48, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Depok', lat: -6.4025, lon: 106.7942, aqi: 84, pm25: 42, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Tangerang Selatan', lat: -6.2889, lon: 106.7181, aqi: 81, pm25: 38, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Cilegon', lat: -6.0025, lon: 106.0111, aqi: 77, pm25: 35, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Serang', lat: -6.1153, lon: 106.1542, aqi: 73, pm25: 28, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Sukabumi', lat: -6.9247, lon: 106.9289, aqi: 69, pm25: 22, status: 'Moderate', category: 'moderate'},
+            {name: 'Cimahi', lat: -6.8722, lon: 107.5425, aqi: 71, pm25: 25, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Tasikmalaya', lat: -7.3256, lon: 108.2144, aqi: 67, pm25: 20, status: 'Moderate', category: 'moderate'},
+            {name: 'Magelang', lat: -7.4706, lon: 110.2178, aqi: 64, pm25: 18, status: 'Moderate', category: 'moderate'},
+            {name: 'Kediri', lat: -7.8167, lon: 112.0167, aqi: 66, pm25: 19, status: 'Moderate', category: 'moderate'},
+            {name: 'Blitar', lat: -8.1000, lon: 112.1500, aqi: 63, pm25: 16, status: 'Moderate', category: 'moderate'},
+            {name: 'Madiun', lat: -7.6298, lon: 111.5239, aqi: 65, pm25: 17, status: 'Moderate', category: 'moderate'},
+            {name: 'Pasuruan', lat: -7.6453, lon: 112.9075, aqi: 68, pm25: 21, status: 'Moderate', category: 'moderate'},
+            {name: 'Probolinggo', lat: -7.7500, lon: 113.2167, aqi: 70, pm25: 23, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Tegal', lat: -6.8667, lon: 109.1333, aqi: 72, pm25: 26, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Pekalongan', lat: -6.8833, lon: 109.6833, aqi: 74, pm25: 27, status: 'Unhealthy', category: 'unhealthy'},
+            {name: 'Salatiga', lat: -7.3333, lon: 110.5000, aqi: 61, pm25: 14, status: 'Moderate', category: 'moderate'},
+            {name: 'Magetan', lat: -7.6500, lon: 111.3167, aqi: 59, pm25: 13, status: 'Moderate', category: 'moderate'},
+        ];
+
+        // Function to add air quality markers
+        function addAirQualityMarkers(map) {
+            console.log('📍 Adding air quality markers to dashboard...');
+            
+            airQualityLocations.forEach(location => {
+                // Determine marker color based on AQI
+                let color, markerSize;
+                if (location.aqi <= 50) {
+                    color = '#4CAF50'; // Green - Good
+                    markerSize = 8;
+                } else if (location.aqi <= 100) {
+                    color = '#FFC107'; // Yellow - Moderate
+                    markerSize = 10;
+                } else if (location.aqi <= 150) {
+                    color = '#FF9800'; // Orange - Unhealthy for Sensitive Groups
+                    markerSize = 12;
+                } else {
+                    color = '#F44336'; // Red - Unhealthy
+                    markerSize = 14;
+                }
+                
+                // Create custom icon
+                const customIcon = L.divIcon({
+                    className: 'custom-air-quality-marker',
+                    html: `<div style="
+                        width: ${markerSize * 2}px;
+                        height: ${markerSize * 2}px;
+                        background-color: ${color};
+                        border: 2px solid white;
+                        border-radius: 50%;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                        font-size: 10px;
+                        font-weight: bold;
+                        color: white;
+                        text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+                    ">${location.aqi}</div>`,
+                    iconSize: [markerSize * 2, markerSize * 2],
+                    iconAnchor: [markerSize, markerSize]
+                });
+                
+                // Create marker
+                const marker = L.marker([location.lat, location.lon], { icon: customIcon }).addTo(map);
+                
+                // Create simplified popup with link to detail page
+                const simplePopupContent = `
+                    <div style="text-align: center; min-width: 250px; font-family: 'Inter', sans-serif;">
+                        <h3 style="margin: 0 0 12px 0; color: #333; font-size: 18px;">🌍 ${location.name}</h3>
+                        <div style="margin: 12px 0; font-size: 28px; font-weight: bold; color: ${color};">AQI ${location.aqi}</div>
+                        <div style="margin: 8px 0; font-size: 16px; color: #666;">PM2.5: ${location.pm25} μg/m³</div>
+                        <div style="margin: 8px 0; font-size: 16px; color: #666;">Status: <strong>${location.status}</strong></div>
+                        <div style="margin: 16px 0;">
+                            <a href="city-detail.html?name=${encodeURIComponent(location.name)}&aqi=${location.aqi}&pm25=${location.pm25}&status=${encodeURIComponent(location.status)}&lat=${location.lat}&lon=${location.lon}" 
+                               style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px; transition: all 0.3s ease;"
+                               onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.3)'"
+                               onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
+                                <i class="fas fa-info-circle"></i> View Full Details
+                            </a>
+                        </div>
+                        <div style="margin-top: 12px; font-size: 12px; color: #999;">
+                            Data: <a href="https://www.bmkg.go.id/kualitas-udara/pm25" target="_blank" style="color: #667eea; text-decoration: none;">BMKG</a> & 
+                            <a href="https://www.iqair.com/id/world-air-quality" target="_blank" style="color: #667eea; text-decoration: none;">IQAir</a>
+                        </div>
+                    </div>
+                `;
+                
+                marker.bindPopup(simplePopupContent);
+                
+                // Add click event to focus on location
+                marker.on('click', function() {
+                    map.setView([location.lat, location.lon], 10, { animate: true });
+                });
+            });
+            
+            console.log(`✅ Added ${airQualityLocations.length} air quality markers to dashboard`);
+        }
+        
+        // Add air quality markers to dashboard map
+        addAirQualityMarkers(map);
+        
+        // Fetch earthquake data from cuaca-gempa-rest-api
+        fetch('https://cuaca-gempa-rest-api.vercel.app/quake')
+            .then(response => response.json())
+            .then(result => {
+                if (result && result.success && result.data) {
+                    var quakeData = result.data;
+                    var coords = quakeData.coordinates.split(',').map(Number);
+                    var magnitude = parseFloat(quakeData.magnitude);
+                    
+                    // Determine marker color based on magnitude
+                    var color = magnitude >= 7 ? 'red' : magnitude >= 6 ? 'orange' : magnitude >= 5 ? 'yellow' : 'green';
+                    
+                    // Create earthquake marker
+                    var marker = L.circleMarker(coords, {
+                        radius: 15,
+                color: color,
+                fillColor: color,
+                        fillOpacity: 0.8,
+                        weight: 3
+            }).addTo(map);
+                    
+                    // Create popup content
+                    var popupContent = '<div style="text-align: center; min-width: 250px;">' +
+                        '<h3 style="margin: 0 0 8px 0; color: #e74c3c;">🌍 Latest Earthquake</h3>' +
+                        '<div style="margin: 8px 0; font-size: 1.2rem; color: #e74c3c;">Magnitude: ' + quakeData.magnitude + '</div>' +
+                        '<div style="margin: 4px 0;"><strong>Date:</strong> ' + quakeData.tanggal + '</div>' +
+                        '<div style="margin: 4px 0;"><strong>Time:</strong> ' + quakeData.jam + '</div>' +
+                        '<div style="margin: 4px 0;"><strong>Depth:</strong> ' + quakeData.kedalaman + '</div>' +
+                        '<div style="margin: 4px 0;"><strong>Location:</strong> ' + quakeData.wilayah + '</div>' +
+                        '<div style="margin: 8px 0;"><strong>Potential:</strong> ' + quakeData.potensi + '</div>' +
+                        '<div style="margin: 4px 0; color: #7f8c8d; font-size: 0.9rem;">Felt: ' + quakeData.dirasakan + '</div>' +
+                        '</div>';
+                    
+                    marker.bindPopup(popupContent);
+                    
+                    // Add click event to focus on earthquake location
+                    marker.on('click', function() {
+                        map.setView(coords, 8, { animate: true });
+                    });
+                }
+            })
+            .catch(error => {
+                console.log('Error fetching earthquake data:', error);
+        });
+        // Add demo WAQI markers for localhost testing
+        if (USE_DEMO_DATA) {
+            var demoWAQILocations = [
+                // Jawa
+                {name: 'Jakarta', lat: -6.2088, lon: 106.8456, aqi: 85},
+                {name: 'Surabaya', lat: -7.2575, lon: 112.7521, aqi: 92},
+                {name: 'Bandung', lat: -6.9175, lon: 107.6191, aqi: 78},
+                {name: 'Semarang', lat: -6.9667, lon: 110.4167, aqi: 88},
+                {name: 'Yogyakarta', lat: -7.7956, lon: 110.3694, aqi: 75},
+                {name: 'Malang', lat: -7.9797, lon: 112.6304, aqi: 82},
+                {name: 'Solo', lat: -7.5755, lon: 110.8243, aqi: 80},
+                {name: 'Cirebon', lat: -6.7320, lon: 108.5523, aqi: 86},
+                {name: 'Bogor', lat: -6.5969, lon: 106.8067, aqi: 79},
+                {name: 'Tangerang', lat: -6.1781, lon: 106.6303, aqi: 87},
+                
+                // Sumatra
+                {name: 'Medan', lat: 3.5952, lon: 98.6722, aqi: 95},
+                {name: 'Palembang', lat: -2.9909, lon: 104.7565, aqi: 82},
+                {name: 'Padang', lat: -0.9471, lon: 100.4172, aqi: 73},
+                {name: 'Pekanbaru', lat: 0.5267, lon: 101.4517, aqi: 89},
+                {name: 'Bandar Lampung', lat: -5.3971, lon: 105.2668, aqi: 84},
+                {name: 'Batam', lat: 1.0456, lon: 104.0305, aqi: 91},
+                {name: 'Banda Aceh', lat: 5.5483, lon: 95.3238, aqi: 68},
+                {name: 'Jambi', lat: -1.6099, lon: 103.6074, aqi: 76},
+                {name: 'Bengkulu', lat: -3.7956, lon: 102.2592, aqi: 71},
+                {name: 'Pematangsiantar', lat: 2.9542, lon: 99.0678, aqi: 83},
+                
+                // Kalimantan
+                {name: 'Balikpapan', lat: -1.2379, lon: 116.8529, aqi: 77},
+                {name: 'Samarinda', lat: -0.5021, lon: 117.1536, aqi: 81},
+                {name: 'Pontianak', lat: -0.0263, lon: 109.3425, aqi: 74},
+                {name: 'Banjarmasin', lat: -3.3199, lon: 114.5928, aqi: 69},
+                {name: 'Palangkaraya', lat: -2.2081, lon: 113.9135, aqi: 66},
+                {name: 'Tarakan', lat: 3.3131, lon: 117.5916, aqi: 72},
+                
+                // Sulawesi
+                {name: 'Makassar', lat: -5.1477, lon: 119.4327, aqi: 88},
+                {name: 'Manado', lat: 1.4748, lon: 124.8421, aqi: 85},
+                {name: 'Palu', lat: -0.8967, lon: 119.8506, aqi: 78},
+                {name: 'Kendari', lat: -3.9673, lon: 122.5903, aqi: 76},
+                {name: 'Gorontalo', lat: 0.5432, lon: 123.0587, aqi: 73},
+                {name: 'Mamuju', lat: -2.6776, lon: 118.8891, aqi: 70},
+                
+                // Bali & Nusa Tenggara
+                {name: 'Denpasar', lat: -8.6500, lon: 115.2167, aqi: 79},
+                {name: 'Mataram', lat: -8.5833, lon: 116.1167, aqi: 75},
+                {name: 'Kupang', lat: -10.1719, lon: 123.6075, aqi: 72},
+                {name: 'Bima', lat: -8.4667, lon: 118.7167, aqi: 68},
+                {name: 'Ende', lat: -8.8333, lon: 121.6500, aqi: 65},
+                {name: 'Maumere', lat: -8.6167, lon: 122.2333, aqi: 67},
+                
+                // Maluku & Papua
+                {name: 'Ambon', lat: -3.6954, lon: 128.1814, aqi: 71},
+                {name: 'Ternate', lat: 0.7827, lon: 127.3682, aqi: 69},
+                {name: 'Sorong', lat: -0.8667, lon: 131.2500, aqi: 64},
+                {name: 'Jayapura', lat: -2.5333, lon: 140.7167, aqi: 62},
+                {name: 'Merauke', lat: -8.4667, lon: 140.3333, aqi: 58},
+                {name: 'Wamena', lat: -4.0667, lon: 138.9500, aqi: 55}
+            ];
+            
+            demoWAQILocations.forEach(function(loc) {
+                var aqiStatus = getAQIStatus(loc.aqi);
+                var marker = L.circleMarker([loc.lat, loc.lon], {
+                    radius: 10,
+                    color: aqiStatus.color,
+                    fillColor: aqiStatus.color,
+                    fillOpacity: 0.7,
+                    weight: 2
+                }).addTo(map);
+                
+                marker.bindPopup('<div style="text-align: center; min-width: 200px;">' +
+                    '<h3 style="margin: 0 0 8px 0; color: #2c3e50;">' + loc.name + '</h3>' +
+                    '<div style="font-size: 2rem; font-weight: bold; color: ' + aqiStatus.color + '; margin-bottom: 4px;">' + loc.aqi + '</div>' +
+                    '<div style="color: ' + aqiStatus.color + '; font-weight: 600; margin-bottom: 8px;">AQI: ' + aqiStatus.level + '</div>' +
+                        '<div style="font-size: 0.8rem; color: #7f8c8d;">Source: Demo Data</div>' +
+                    '</div>');
+                
+                // Store marker for layer control
+                weatherMarkers.push(marker);
+            });
+        } else {
+            // Fetch real-time air quality data from WAQI API for Indonesia
+            fetch('https://api.waqi.info/map/bounds/?token=' + WAQI_API_KEY + '&latlng=-11,95,6,141')
+            .then(response => response.json())
+            .then(result => {
+                if (result && result.data) {
+                    result.data.forEach(function(loc) {
+                        var city = loc.station && loc.station.name ? loc.station.name : 'Unknown';
+                        var aqi = loc.aqi;
+                        var lat = loc.lat;
+                        var lon = loc.lon;
+                        var status = 'Unknown';
+                            var color = '#7f8c8d';
+                            
+                        if (aqi !== null && aqi !== undefined && aqi !== '-') {
+                                var aqiStatus = getAQIStatus(parseInt(aqi));
+                                status = aqiStatus.level;
+                                color = aqiStatus.color;
+                                
+                            var marker = L.circleMarker([lat, lon], {
+                                radius: 10,
+                                color: color,
+                                fillColor: color,
+                                    fillOpacity: 0.7,
+                                    weight: 2
+                            }).addTo(map);
+                                
+                                marker.bindPopup('<div style="text-align: center; min-width: 200px;">' +
+                                    '<h3 style="margin: 0 0 8px 0; color: #2c3e50;">' + city + '</h3>' +
+                                    '<div style="font-size: 2rem; font-weight: bold; color: ' + color + '; margin-bottom: 4px;">' + aqi + '</div>' +
+                                    '<div style="color: ' + color + '; font-weight: 600; margin-bottom: 8px;">AQI: ' + status + '</div>' +
+                                    '<div style="font-size: 0.8rem; color: #7f8c8d;">Sumber: WAQI Real-time</div>' +
+                                    '</div>');
+                                
+                                // Store marker for layer control
+                                weatherMarkers.push(marker);
+                        }
+                    });
+                }
+            })
+                .catch(error => {
+                    console.log('Error fetching WAQI data:', error);
+                });
+        }
+        // Major Indonesian cities with coordinates for OpenWeatherMap API
+        var indonesianCities = [
+            // Jawa
+            {name: 'Jakarta', lat: -6.2088, lon: 106.8456},
+            {name: 'Surabaya', lat: -7.2575, lon: 112.7521},
+            {name: 'Bandung', lat: -6.9175, lon: 107.6191},
+            {name: 'Semarang', lat: -6.9667, lon: 110.4167},
+            {name: 'Tangerang', lat: -6.1781, lon: 106.6303},
+            {name: 'Depok', lat: -6.4025, lon: 106.7942},
+            {name: 'Bekasi', lat: -6.2383, lon: 106.9756},
+            {name: 'Yogyakarta', lat: -7.7956, lon: 110.3694},
+            {name: 'Bogor', lat: -6.5969, lon: 106.8067},
+            {name: 'Malang', lat: -7.9797, lon: 112.6304},
+            {name: 'Pekalongan', lat: -6.8867, lon: 109.6650},
+            {name: 'Solo', lat: -7.5755, lon: 110.8243},
+            {name: 'Cirebon', lat: -6.7320, lon: 108.5523},
+            {name: 'Sukabumi', lat: -6.9277, lon: 106.9299},
+            {name: 'Tasikmalaya', lat: -7.3274, lon: 108.2208},
+            {name: 'Magelang', lat: -7.4706, lon: 110.2178},
+            {name: 'Kediri', lat: -7.8169, lon: 112.0119},
+            {name: 'Blitar', lat: -8.0944, lon: 112.1614},
+            {name: 'Probolinggo', lat: -7.7549, lon: 113.2158},
+            {name: 'Pasuruan', lat: -7.6453, lon: 112.9075},
+            
+            // Sumatra
+            {name: 'Medan', lat: 3.5952, lon: 98.6722},
+            {name: 'Palembang', lat: -2.9909, lon: 104.7565},
+            {name: 'Padang', lat: -0.9471, lon: 100.4172},
+            {name: 'Pekanbaru', lat: 0.5267, lon: 101.4517},
+            {name: 'Bandar Lampung', lat: -5.3971, lon: 105.2668},
+            {name: 'Batam', lat: 1.0456, lon: 104.0305},
+            {name: 'Banda Aceh', lat: 5.5483, lon: 95.3238},
+            {name: 'Jambi', lat: -1.6099, lon: 103.6074},
+            {name: 'Bengkulu', lat: -3.7956, lon: 102.2592},
+            {name: 'Tanah Abang', lat: -6.1944, lon: 106.8228},
+            {name: 'Pematangsiantar', lat: 2.9542, lon: 99.0678},
+            {name: 'Binjai', lat: 3.6001, lon: 98.4853},
+            {name: 'Lubuklinggau', lat: -3.2945, lon: 102.8614},
+            {name: 'Curup', lat: -3.4703, lon: 102.5203},
+            {name: 'Metro', lat: -5.1133, lon: 105.3067},
+            {name: 'Tanjungpinang', lat: 0.9176, lon: 104.4432},
+            {name: 'Dumai', lat: 1.6673, lon: 101.4458},
+            {name: 'Bagan Si Api-api', lat: 1.7453, lon: 101.4517},
+            {name: 'Sibolga', lat: 1.7422, lon: 98.7792},
+            {name: 'Gunungsitoli', lat: 1.2982, lon: 97.6142},
+            
+            // Kalimantan
+            {name: 'Balikpapan', lat: -1.2379, lon: 116.8529},
+            {name: 'Samarinda', lat: -0.5021, lon: 117.1536},
+            {name: 'Pontianak', lat: -0.0263, lon: 109.3425},
+            {name: 'Banjarmasin', lat: -3.3199, lon: 114.5928},
+            {name: 'Palangkaraya', lat: -2.2081, lon: 113.9135},
+            {name: 'Tarakan', lat: 3.3131, lon: 117.5916},
+            {name: 'Singkawang', lat: 0.9073, lon: 108.9851},
+            {name: 'Sampit', lat: -2.5307, lon: 112.9496},
+            {name: 'Pangkal Pinang', lat: -2.1333, lon: 106.1333},
+            {name: 'Tanjung Selor', lat: 2.8428, lon: 117.3653},
+            {name: 'Malinau', lat: 3.5847, lon: 116.6450},
+            {name: 'Nunukan', lat: 4.1369, lon: 117.6661},
+            
+            // Sulawesi
+            {name: 'Makassar', lat: -5.1477, lon: 119.4327},
+            {name: 'Manado', lat: 1.4748, lon: 124.8421},
+            {name: 'Palu', lat: -0.8967, lon: 119.8506},
+            {name: 'Kendari', lat: -3.9673, lon: 122.5903},
+            {name: 'Gorontalo', lat: 0.5432, lon: 123.0587},
+            {name: 'Mamuju', lat: -2.6776, lon: 118.8891},
+            {name: 'Bitung', lat: 1.4451, lon: 125.1821},
+            {name: 'Tomohon', lat: 1.3174, lon: 124.8058},
+            {name: 'Kotamobagu', lat: 0.7381, lon: 124.3156},
+            {name: 'Parigi', lat: 0.8083, lon: 120.1792},
+            {name: 'Poso', lat: -1.3964, lon: 120.7525},
+            {name: 'Kolaka', lat: -4.0097, lon: 121.6078},
+            {name: 'Bau-Bau', lat: -5.4667, lon: 122.6333},
+            {name: 'Parepare', lat: -4.0108, lon: 119.6256},
+            {name: 'Palopo', lat: -2.9917, lon: 120.1969},
+            
+            // Bali & Nusa Tenggara
+            {name: 'Denpasar', lat: -8.6500, lon: 115.2167},
+            {name: 'Mataram', lat: -8.5833, lon: 116.1167},
+            {name: 'Kupang', lat: -10.1719, lon: 123.6075},
+            {name: 'Singaraja', lat: -8.1167, lon: 115.0833},
+            {name: 'Klungkung', lat: -8.5333, lon: 115.4000},
+            {name: 'Bima', lat: -8.4667, lon: 118.7167},
+            {name: 'Sumbawa Besar', lat: -8.5000, lon: 117.4333},
+            {name: 'Dompu', lat: -8.5333, lon: 118.4667},
+            {name: 'Raba', lat: -8.6167, lon: 118.7667},
+            {name: 'Ende', lat: -8.8333, lon: 121.6500},
+            {name: 'Maumere', lat: -8.6167, lon: 122.2333},
+            {name: 'Larantuka', lat: -8.3167, lon: 122.9833},
+            {name: 'Ruteng', lat: -8.6167, lon: 120.4667},
+            {name: 'Labuan Bajo', lat: -8.5000, lon: 119.8833},
+            {name: 'Waingapu', lat: -9.6500, lon: 120.2500},
+            
+            // Maluku & Papua
+            {name: 'Ambon', lat: -3.6954, lon: 128.1814},
+            {name: 'Ternate', lat: 0.7827, lon: 127.3682},
+            {name: 'Tidore', lat: 0.6833, lon: 127.4000},
+            {name: 'Sofifi', lat: 0.7333, lon: 127.5667},
+            {name: 'Pangkalpinang', lat: -2.1333, lon: 106.1333},
+            {name: 'Sorong', lat: -0.8667, lon: 131.2500},
+            {name: 'Jayapura', lat: -2.5333, lon: 140.7167},
+            {name: 'Merauke', lat: -8.4667, lon: 140.3333},
+            {name: 'Wamena', lat: -4.0667, lon: 138.9500},
+            {name: 'Biak', lat: -1.1833, lon: 136.0667},
+            {name: 'Serui', lat: -1.8833, lon: 136.2333},
+            {name: 'Timika', lat: -4.5500, lon: 136.8833},
+            {name: 'Fakfak', lat: -2.9167, lon: 132.3000},
+            {name: 'Kaimana', lat: -3.6500, lon: 133.7500},
+            {name: 'Manokwari', lat: -0.8667, lon: 134.0833}
+        ];
+
+        // Function to get weather icon based on weather condition
+        function getWeatherIcon(weatherName) {
+            const weather = weatherName.toLowerCase();
+            if (weather.includes('cerah') || weather.includes('berawan')) return '☀️';
+            if (weather.includes('hujan')) return '🌧️';
+            if (weather.includes('badai') || weather.includes('petir')) return '⛈️';
+            if (weather.includes('kabut')) return '🌫️';
+            return '🌤️';
+        }
+
+        // Function to get temperature color
+        function getTempColor(temp) {
+            const tempValue = parseInt(temp);
+            if (tempValue >= 30) return '#ff4757'; // Hot red
+            if (tempValue >= 25) return '#ffa502'; // Warm orange
+            if (tempValue >= 20) return '#2ed573'; // Cool green
+            return '#3742fa'; // Cold blue
+        }
+
+        // Function to get temperature status
+        function getTempStatus(temp) {
+            const tempValue = parseInt(temp);
+            if (tempValue >= 35) return { status: 'Very Hot', color: '#ff4757', icon: '🔥' };
+            if (tempValue >= 30) return { status: 'Hot', color: '#ff6b6b', icon: '☀️' };
+            if (tempValue >= 25) return { status: 'Warm', color: '#ffa502', icon: '🌤️' };
+            if (tempValue >= 20) return { status: 'Cool', color: '#2ed573', icon: '🌿' };
+            if (tempValue >= 15) return { status: 'Cold', color: '#3742fa', icon: '❄️' };
+            return { status: 'Very Cold', color: '#2c3e50', icon: '🧊' };
+        }
+
+        // Function to get air quality status based on weather conditions
+        function getAirQualityStatus(weather, humidity, windSpeed) {
+            const weatherStr = weather ? weather.toLowerCase() : '';
+            const humidityValue = parseInt(humidity) || 0;
+            const windValue = parseInt(windSpeed) || 0;
+            
+            // Good conditions
+            if (weatherStr.includes('clear') && humidityValue < 70 && windValue >= 10) {
+                return { status: 'Good', color: '#2ed573', icon: '😊', description: 'Clean and fresh air' };
+            }
+            
+            // Moderate conditions
+            if (weatherStr.includes('cloudy') && humidityValue < 80) {
+                return { status: 'Moderate', color: '#f39c12', icon: '😐', description: 'Fairly clean air' };
+            }
+            
+            // Poor conditions
+            if (weatherStr.includes('rain') || humidityValue >= 80) {
+                return { status: 'Poor', color: '#e74c3c', icon: '😷', description: 'Humid air, less healthy' };
+            }
+            
+            if (weatherStr.includes('fog') || weatherStr.includes('smoke')) {
+                return { status: 'Hazardous', color: '#8b0000', icon: '⚠️', description: 'Hazy/Smoky air' };
+            }
+            
+            // Default based on humidity and wind
+            if (windValue < 5) {
+                return { status: 'Poor', color: '#e74c3c', icon: '😷', description: 'Calm wind, stagnant air' };
+            }
+            
+            return { status: 'Moderate', color: '#f39c12', icon: '😐', description: 'Normal air conditions' };
+        }
+
+        // Function to get weather description
+        function getWeatherDescription(weather) {
+            const weatherMap = {
+                'cerah': { desc: 'Langit cerah, sinar matahari terang', icon: '☀️' },
+                'berawan': { desc: 'Langit berawan, cahaya matahari terhalang', icon: '⛅' },
+                'hujan': { desc: 'Hujan turun, udara lembab', icon: '🌧️' },
+                'badai': { desc: 'Badai dengan angin kencang', icon: '⛈️' },
+                'kabut': { desc: 'Kabut tebal, jarak pandang terbatas', icon: '🌫️' },
+                'berawan': { desc: 'Langit berawan, cuaca mendung', icon: '☁️' }
+            };
+            
+            if (!weather) return { desc: 'Weather data not available', icon: '❓' };
+            
+            const weatherLower = weather.toLowerCase();
+            for (const [key, value] of Object.entries(weatherMap)) {
+                if (weatherLower.includes(key)) {
+                    return value;
+                }
+            }
+            
+            return { desc: weather, icon: '🌤️' };
+        }
+
+        // AQI Functions
+        function getAQIStatus(aqi) {
+            if (aqi <= 50) return { level: 'Good', color: '#00e400', bgColor: '#00e400', description: 'Good air quality', health: 'No health effects' };
+            if (aqi <= 100) return { level: 'Moderate', color: '#ffff00', bgColor: '#ffff00', description: 'Moderate air quality', health: 'Sensitive groups may experience symptoms' };
+            if (aqi <= 150) return { level: 'Unhealthy', color: '#ff7e00', bgColor: '#ff7e00', description: 'Unhealthy for sensitive groups', health: 'Sensitive groups should avoid outdoor activities' };
+            if (aqi <= 200) return { level: 'Unhealthy', color: '#ff0000', bgColor: '#ff0000', description: 'Unhealthy for everyone', health: 'Everyone should avoid outdoor activities' };
+            if (aqi <= 300) return { level: 'Very Unhealthy', color: '#8f3f97', bgColor: '#8f3f97', description: 'Very unhealthy', health: 'Emergency health warning' };
+            return { level: 'Hazardous', color: '#7e0023', bgColor: '#7e0023', description: 'Hazardous', health: 'Everyone should stay indoors' };
+        }
+
+        function calculateAQI(temp, humidity, weather, windSpeed) {
+            // Simplified AQI calculation based on weather conditions
+            let baseAQI = 50; // Good baseline
+            
+            // Temperature factor
+            if (temp >= 35) baseAQI += 30;
+            else if (temp >= 30) baseAQI += 20;
+            else if (temp >= 25) baseAQI += 10;
+            
+            // Humidity factor
+            if (humidity >= 80) baseAQI += 25;
+            else if (humidity >= 70) baseAQI += 15;
+            else if (humidity >= 60) baseAQI += 5;
+            
+            // Weather factor
+            const weatherLower = (weather || '').toLowerCase();
+            if (weatherLower.includes('kabut') || weatherLower.includes('asap')) baseAQI += 40;
+            else if (weatherLower.includes('hujan')) baseAQI += 10;
+            else if (weatherLower.includes('cerah')) baseAQI -= 5;
+            
+            // Wind factor (lower wind = higher pollution)
+            if (windSpeed < 5) baseAQI += 20;
+            else if (windSpeed < 10) baseAQI += 10;
+            else if (windSpeed >= 15) baseAQI -= 10;
+            
+            return Math.max(0, Math.min(500, Math.round(baseAQI)));
+        }
+
+        function getMainPollutant(aqi, weather, humidity) {
+            const weatherLower = (weather || '').toLowerCase();
+            if (weatherLower.includes('kabut') || weatherLower.includes('asap')) return 'PM2.5';
+            if (humidity >= 80) return 'PM10';
+            if (aqi > 150) return 'PM2.5';
+            return 'PM10';
+        }
+
+        function getPollutantConcentration(pollutant, aqi) {
+            // Simplified concentration calculation
+            if (pollutant === 'PM2.5') {
+                return (aqi * 0.35 + Math.random() * 10).toFixed(1);
+            } else if (pollutant === 'PM10') {
+                return (aqi * 0.55 + Math.random() * 15).toFixed(1);
+            }
+            return (aqi * 0.1 + Math.random() * 5).toFixed(1);
+        }
+
+        // Layer control variables (moved to top to avoid undefined errors)
+
+        // Show loading indicator
+        var loadingMarker = L.circleMarker([0, 0], {
+            radius: 15,
+            color: '#3498db',
+            fillColor: '#3498db',
+            fillOpacity: 0.8
+        }).addTo(map);
+        loadingMarker.bindPopup('<div style="text-align: center;"><strong>🔄 Memuat data cuaca...</strong><br>Mohon tunggu sebentar</div>').openPopup();
+
+        // Function to fetch weather data from OpenWeatherMap API
+        function fetchOpenWeatherData(cityName, lat, lon) {
+            if (USE_DEMO_DATA) {
+                // Return demo data for localhost testing
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        resolve({
+                            temp: Math.round(25 + Math.random() * 10), // 25-35°C
+                            humidity: Math.round(60 + Math.random() * 30), // 60-90%
+                            weather: ['cerah', 'berawan', 'hujan ringan', 'berawan tebal'][Math.floor(Math.random() * 4)],
+                            windSpeed: Math.round(5 + Math.random() * 15), // 5-20 km/h
+                            pressure: Math.round(1000 + Math.random() * 50), // 1000-1050 hPa
+                            visibility: 5 + Math.random() * 15, // 5-20 km
+                            city: cityName,
+                            lat: lat,
+                            lon: lon
+                        });
+                    }, 100 + Math.random() * 500); // Simulate network delay
+                });
+            }
+            
+            return fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}&units=metric&lang=id`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.cod === 200) {
+                        return {
+                            temp: Math.round(data.main.temp),
+                            humidity: data.main.humidity,
+                            weather: data.weather[0].description,
+                            windSpeed: Math.round(data.wind.speed * 3.6), // Convert m/s to km/h
+                            pressure: data.main.pressure,
+                            visibility: data.visibility / 1000, // Convert m to km
+                            city: cityName,
+                            lat: lat,
+                            lon: lon
+                        };
+                    }
+                    return null;
+                })
+                .catch(error => {
+                    console.log('Error fetching OpenWeather data:', error);
+                    return null;
+                });
+        }
+
+        // Function to fetch air quality data from OpenWeatherMap
+        function fetchAirQualityData(lat, lon) {
+            if (USE_DEMO_DATA) {
+                // Return demo data for localhost testing
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        var aqi = Math.round(25 + Math.random() * 100); // 25-125 AQI
+                        resolve({
+                            aqi: aqi,
+                            pm25: Math.round(10 + Math.random() * 30), // 10-40 µg/m³
+                            pm10: Math.round(15 + Math.random() * 35), // 15-50 µg/m³
+                            no2: Math.round(5 + Math.random() * 20), // 5-25 µg/m³
+                            o3: Math.round(20 + Math.random() * 40), // 20-60 µg/m³
+                            co: Math.round(100 + Math.random() * 300), // 100-400 µg/m³
+                            so2: Math.round(2 + Math.random() * 8) // 2-10 µg/m³
+                        });
+                    }, 100 + Math.random() * 500); // Simulate network delay
+                });
+            }
+            
+            return fetch(`https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.list && data.list[0]) {
+                        var aqi = data.list[0].main.aqi;
+                        var components = data.list[0].components;
+                        return {
+                            aqi: aqi,
+                            pm25: components.pm2_5,
+                            pm10: components.pm10,
+                            no2: components.no2,
+                            o3: components.o3,
+                            co: components.co,
+                            so2: components.so2
+                        };
+                    }
+                    return null;
+                })
+                .catch(error => {
+                    console.log('Error fetching air quality data:', error);
+                    return null;
+                });
+        }
+
+        // Add fire markers (simulated data)
+        function addFireMarkers() {
+            var fireLocations = [
+                [3.5, 98.7], // Sumatra
+                [-6.2, 106.8], // Jakarta
+                [-7.3, 110.5], // Central Java
+                [-8.7, 115.2], // Bali
+                [1.5, 124.9], // North Sulawesi
+                [-2.5, 104.7], // South Sumatra
+                [0.5, 101.4], // Riau
+                [-5.4, 105.3] // Lampung
+            ];
+            
+            fireLocations.forEach(function(coords) {
+                var fireMarker = L.marker(coords, {
+                    icon: L.divIcon({
+                        html: '<div style="background: #e74c3c; border-radius: 50%; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 2px 8px rgba(231, 76, 60, 0.5);"></div>',
+                        iconSize: [12, 12],
+                        className: 'fire-marker'
+                    })
+                            }).addTo(map);
+                
+                fireMarker.bindPopup('<div style="text-align: center;"><strong>🔥 Aktivitas Kebakaran</strong><br>Terdeteksi di lokasi ini</div>');
+                fireMarkers.push(fireMarker);
+            });
+        }
+
+        // Add wind markers (simulated data)
+        function addWindMarkers() {
+            var windLocations = [
+                [0, 100], [0, 110], [0, 120], [0, 130],
+                [-5, 105], [-5, 115], [-5, 125],
+                [5, 100], [5, 110], [5, 120]
+            ];
+            
+            windLocations.forEach(function(coords) {
+                var windSpeed = Math.random() * 20 + 5; // 5-25 km/h
+                var windDirection = Math.random() * 360;
+                
+                var windMarker = L.marker(coords, {
+                    icon: L.divIcon({
+                        html: '<div style="transform: rotate(' + windDirection + 'deg); color: #27ae60; font-size: 16px;">→</div>',
+                        iconSize: [16, 16],
+                        className: 'wind-marker'
+                    })
+                            }).addTo(map);
+                
+                windMarker.bindPopup('<div style="text-align: center;"><strong>💨 Wind Data</strong><br>Speed: ' + windSpeed.toFixed(1) + ' km/h<br>Direction: ' + Math.round(windDirection) + '°</div>');
+                windMarkers.push(windMarker);
+            });
+        }
+
+        // Add air quality overlay (simplified without color grid)
+        function addAirQualityOverlay() {
+            // Create a subtle overlay without the colored grid
+            // This function is kept for compatibility but doesn't add colored circles
+            console.log('Air quality overlay initialized (no color grid)');
+        }
+
+        // Layer control functions
+        function toggleAirQualityStations(show) {
+            weatherMarkers.forEach(function(marker) {
+                if (show) {
+                    map.addLayer(marker);
+                        } else {
+                    map.removeLayer(marker);
+                                    }
+                                });
+                        }
+
+        function toggleFireStations(show) {
+            fireMarkers.forEach(function(marker) {
+                if (show) {
+                    map.addLayer(marker);
+                } else {
+                    map.removeLayer(marker);
+                }
+            });
+        }
+
+        function toggleWindStations(show) {
+            windMarkers.forEach(function(marker) {
+                if (show) {
+                    map.addLayer(marker);
+                } else {
+                    map.removeLayer(marker);
+                }
+            });
+        }
+
+        function toggleAirQualityOverlay(show) {
+            // Air quality overlay disabled (no color grid)
+            console.log('Air quality overlay toggle:', show);
+        }
+
+        // Initialize layer controls
+        document.getElementById('airQualityStations').addEventListener('change', function() {
+            toggleAirQualityStations(this.checked);
+        });
+
+        document.getElementById('fireStations').addEventListener('change', function() {
+            toggleFireStations(this.checked);
+        });
+
+        document.getElementById('windStations').addEventListener('change', function() {
+            toggleWindStations(this.checked);
+        });
+
+        document.getElementById('cleanAirFacilities').addEventListener('change', function() {
+            // Air quality overlay disabled (no color grid)
+            console.log('Clean air facilities toggle:', this.checked);
+        });
+
+        // Show detailed AQI panel for clicked weather marker
+        function showAQIPanel(cityData, temp, weather, humidity, windSpeed) {
+            console.log('showAQIPanel called with:', cityData, temp, weather, humidity, windSpeed);
+            
+            var aqi = calculateAQI(temp, humidity, weather, windSpeed);
+            var aqiStatus = getAQIStatus(aqi);
+            var mainPollutant = getMainPollutant(aqi, weather, humidity);
+            var concentration = getPollutantConcentration(mainPollutant, aqi);
+            
+            console.log('Calculated AQI:', aqi, 'Status:', aqiStatus);
+            
+            // Generate realistic pollutant data
+            var pm25 = Math.round((aqi * 0.35 + Math.random() * 10) * 10) / 10;
+            var pm10 = Math.round((aqi * 0.55 + Math.random() * 15) * 10) / 10;
+            var no2 = Math.round((aqi * 0.15 + Math.random() * 8) * 10) / 10;
+            var o3 = Math.round((aqi * 0.25 + Math.random() * 12) * 10) / 10;
+            
+            // Generate health recommendation based on AQI
+            var healthRecommendation = '';
+            if (aqi <= 50) {
+                healthRecommendation = 'Good air quality. All outdoor activities are safe to perform.';
+            } else if (aqi <= 100) {
+                healthRecommendation = 'Moderate air quality. Sensitive groups may experience mild symptoms.';
+            } else if (aqi <= 150) {
+                healthRecommendation = 'Sensitive groups should avoid outdoor activities. Use masks if you must go out.';
+            } else {
+                healthRecommendation = 'Everyone should avoid outdoor activities. Use N95 masks.';
+            }
+            
+            // Update detailed panel content
+            document.getElementById('detailLocation').textContent = cityData.description + ', ' + cityData.domain;
+            document.getElementById('detailTime').textContent = new Date().toLocaleString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                month: 'short',
+                day: '2-digit'
+            });
+            
+            // Update AQI display
+            var detailAQIDisplay = document.getElementById('detailAQIDisplay');
+            detailAQIDisplay.style.background = 'linear-gradient(135deg, ' + aqiStatus.color + ' 0%, ' + aqiStatus.bgColor + ' 100%)';
+            detailAQIDisplay.innerHTML = `
+                <div style="font-size: 3rem; font-weight: bold; color: white; margin-bottom: 4px;">${aqi}</div>
+                <div style="color: white; font-size: 1rem; margin-bottom: 8px;">AQI US</div>
+                <div style="color: white; font-size: 0.9rem; font-weight: 500; margin-bottom: 12px;">${aqiStatus.description}</div>
+                <div style="margin-top: 12px;">
+                    <i class="fas fa-user" style="color: white; font-size: 1.5rem;"></i>
+                </div>
+            `;
+            
+            // Update pollutant info
+            document.querySelector('#detailPanel div:nth-child(7) div:nth-child(3)').textContent = mainPollutant;
+            document.querySelector('#detailPanel div:nth-child(7) div:nth-child(4)').textContent = concentration + ' µg/m³';
+            
+            // Update weather info
+            var weatherInfo = document.querySelector('#detailPanel div:nth-child(8)');
+            weatherInfo.innerHTML = `
+                <div style="font-size: 2rem; font-weight: bold; color: #2c3e50;">${temp || 'N/A'}°</div>
+                <div style="flex: 1;">
+                    <div style="font-size: 1.5rem; margin-bottom: 4px;">${getWeatherIcon(weather)}</div>
+                    <div style="font-size: 0.9rem; color: #7f8c8d;">${weather || 'N/A'}</div>
+                </div>
+            `;
+            
+            // Update additional air quality details
+            var airQualityDetails = document.querySelector('#detailPanel div:nth-child(9) div:nth-child(2)');
+            airQualityDetails.innerHTML = `
+                <div><strong>PM2.5:</strong> ${pm25} µg/m³</div>
+                <div><strong>PM10:</strong> ${pm10} µg/m³</div>
+                <div><strong>NO₂:</strong> ${no2} µg/m³</div>
+                <div><strong>O₃:</strong> ${o3} µg/m³</div>
+            `;
+            
+            // Update health recommendations
+            document.querySelector('#detailPanel div:nth-child(10) div:nth-child(2)').textContent = healthRecommendation;
+            
+            // Show detailed panel and hide simple panel
+            var detailPanel = document.getElementById('detailPanel');
+            var aqiPanel = document.getElementById('aqiPanel');
+            
+            console.log('Detail panel element:', detailPanel);
+            console.log('AQI panel element:', aqiPanel);
+            
+            if (detailPanel) {
+                detailPanel.style.display = 'block';
+                console.log('Detail panel displayed');
+            } else {
+                console.error('Detail panel not found!');
+            }
+            
+            if (aqiPanel) {
+                aqiPanel.style.display = 'none';
+                console.log('AQI panel hidden');
+            }
+        }
+
+        // Fetch weather data for major Indonesian cities using OpenWeatherMap API
+        var loadedCount = 0;
+        var totalCities = indonesianCities.length;
+        
+        console.log('Total cities to load:', totalCities);
+        console.log('Cities:', indonesianCities.map(c => c.name).slice(0, 10));
+        
+        indonesianCities.forEach(function(city, index) {
+            console.log(`Loading city ${index + 1}/${totalCities}: ${city.name}`);
+            // Fetch both weather and air quality data
+            Promise.all([
+                fetchOpenWeatherData(city.name, city.lat, city.lon),
+                fetchAirQualityData(city.lat, city.lon)
+            ]).then(function([weatherData, airQualityData]) {
+                loadedCount++;
+                
+                // Remove loading marker when first data is loaded
+                if (loadedCount === 1) {
+                    map.removeLayer(loadingMarker);
+                }
+                
+                if (weatherData && airQualityData) {
+                    console.log(`Successfully loaded data for ${city.name}:`, weatherData, airQualityData);
+                    
+                    // Get AQI and status
+                    var aqi = airQualityData.aqi;
+                    var aqiStatus = getAQIStatus(aqi);
+                    var tempStatus = getTempStatus(weatherData.temp);
+                    var weatherDesc = getWeatherDescription(weatherData.weather);
+                    
+                    // Determine marker color based on AQI
+                    var markerColor = aqiStatus.color;
+                    
+                    // Create weather marker with AQI
+                    var marker = L.circleMarker([city.lat, city.lon], {
+                        radius: 12,
+                        color: markerColor,
+                        fillColor: markerColor,
+                        fillOpacity: 0.8,
+                        weight: 2
+                    }).addTo(map);
+                    
+                    // Store marker for layer control
+                    weatherMarkers.push(marker);
+                    console.log(`Marker added for ${city.name} at [${city.lat}, ${city.lon}] with AQI ${aqi}`);
+                    
+                    // Create popup content with AQI display
+                    var popupContent = '<div style="text-align: center; min-width: 280px; max-width: 320px;">' +
+                        '<h3 style="margin: 0 0 8px 0; color: #2c3e50; font-size: 1.2rem;">' + city.name + '</h3>' +
+                        '<p style="margin: 0 0 16px 0; color: #7f8c8d; font-size: 0.9rem;">Indonesia</p>' +
+                        
+                        // AQI section
+                        '<div style="background: linear-gradient(135deg, ' + aqiStatus.color + '20 0%, ' + aqiStatus.bgColor + '20 100%); border-radius: 12px; padding: 12px; margin-bottom: 12px;">' +
+                        '<div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">' +
+                        '<span style="font-size: 1.5rem;">😷</span>' +
+                        '<div style="font-size: 1.8rem; font-weight: bold; color: ' + aqiStatus.color + ';">' + aqi + '</div>' +
+                        '<span style="font-size: 0.8rem; color: ' + aqiStatus.color + ';">AQI</span>' +
+                        '</div>' +
+                        '<div style="font-size: 0.9rem; color: ' + aqiStatus.color + '; font-weight: 600;">' + aqiStatus.level + '</div>' +
+                        '</div>' +
+                        
+                        // Temperature section
+                        '<div style="background: rgba(52, 152, 219, 0.1); border-radius: 12px; padding: 12px; margin-bottom: 12px;">' +
+                        '<div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">' +
+                        '<span style="font-size: 1.5rem;">' + tempStatus.icon + '</span>' +
+                        '<div style="font-size: 1.8rem; font-weight: bold; color: ' + tempStatus.color + ';">' + weatherData.temp + '°C' + '</div>' +
+                        '</div>' +
+                        '<div style="font-size: 0.9rem; color: ' + tempStatus.color + '; font-weight: 600;">' + tempStatus.status + '</div>' +
+                        '</div>' +
+                        
+                        // Weather section
+                        '<div style="background: rgba(39, 174, 96, 0.1); border-radius: 12px; padding: 12px; margin-bottom: 12px;">' +
+                        '<div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">' +
+                        '<span style="font-size: 1.5rem;">' + weatherDesc.icon + '</span>' +
+                        '<div style="font-weight: 600; color: #2c3e50;">' + weatherData.weather + '</div>' +
+                        '</div>' +
+                        '<div style="font-size: 0.8rem; color: #7f8c8d; line-height: 1.4;">' + weatherDesc.desc + '</div>' +
+                        '</div>' +
+                        
+                        // Air Quality Details
+                        '<div style="background: rgba(231, 76, 60, 0.1); border-radius: 12px; padding: 12px; margin-bottom: 12px;">' +
+                        '<div style="font-size: 0.9rem; font-weight: 600; color: #2c3e50; margin-bottom: 8px;">🌬️ Polutan Udara</div>' +
+                        '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem;">' +
+                        '<div><strong>PM2.5:</strong> ' + airQualityData.pm25.toFixed(1) + ' µg/m³</div>' +
+                        '<div><strong>PM10:</strong> ' + airQualityData.pm10.toFixed(1) + ' µg/m³</div>' +
+                        '<div><strong>NO₂:</strong> ' + airQualityData.no2.toFixed(1) + ' µg/m³</div>' +
+                        '<div><strong>O₃:</strong> ' + airQualityData.o3.toFixed(1) + ' µg/m³</div>' +
+                        '</div>' +
+                        '</div>' +
+                        
+                        // Details section
+                        '<div style="background: rgba(155, 89, 182, 0.1); border-radius: 12px; padding: 12px;">' +
+                        '<div style="font-size: 0.9rem; font-weight: 600; color: #2c3e50; margin-bottom: 8px;">📊 Detail Teknis</div>' +
+                        '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem;">' +
+                        '<div><strong>Kelembapan:</strong> ' + weatherData.humidity + '%</div>' +
+                        '<div><strong>Angin:</strong> ' + weatherData.windSpeed + ' km/h</div>' +
+                        '<div><strong>Tekanan:</strong> ' + weatherData.pressure + ' hPa</div>' +
+                        '<div><strong>Jarak Pandang:</strong> ' + weatherData.visibility.toFixed(1) + ' km</div>' +
+                        '</div>' +
+                        '</div>' +
+                        
+                        '<div style="text-align: center; margin-top: 12px; padding: 8px; background: rgba(241, 196, 15, 0.1); border-radius: 6px; font-size: 0.7rem; color: #7f8c8d;">' +
+                        '🌐 Data: OpenWeatherMap API Real-time' +
+                        '</div>' +
+                        '</div>';
+                    
+                    marker.bindPopup(popupContent);
+                    
+                    // Add click event to focus on the city and show AQI panel
+                    marker.on('click', function() {
+                        console.log('Marker clicked for:', city.name);
+                        map.setView([city.lat, city.lon], 8, { animate: true });
+                        
+                        // Debug: Check if detailPanel exists
+                        var detailPanel = document.getElementById('detailPanel');
+                        console.log('Detail panel found:', detailPanel !== null);
+                        
+                        showAQIPanel({
+                            description: city.name,
+                            domain: 'Indonesia'
+                        }, weatherData.temp, weatherData.weather, weatherData.humidity, weatherData.windSpeed);
+                        
+                        // Debug: Check if panel is visible after function call
+                        setTimeout(function() {
+                            console.log('Panel display after showAQIPanel:', detailPanel ? detailPanel.style.display : 'Panel not found');
+                        }, 100);
+                    });
+                }
+            }).catch(function(error) {
+                loadedCount++;
+                console.log('Error fetching data for ' + city.name + ':', error);
+                
+                // Remove loading marker if this was the first request
+                if (loadedCount === 1) {
+                    map.removeLayer(loadingMarker);
+                }
+                
+                // Log completion status
+                console.log(`Loading progress: ${loadedCount}/${totalCities} cities processed`);
+            });
+        });
+
+        // Initialize fire and wind markers
+        addFireMarkers();
+        addWindMarkers();
+        // Air quality overlay disabled (no color grid)
+        // addAirQualityOverlay();
+        
+        // Debug info removed for cleaner UI
+
+        // Test panels removed for cleaner UI
+
+        // Add AQI detail button functionality
+        document.getElementById('aqiDetailBtn').addEventListener('click', function() {
+            // Show detailed weather panel
+            showWeatherDataOverview();
+        });
+
+        // Add detailed panel button functionality
+        document.getElementById('shareDetailBtn').addEventListener('click', function() {
+            var location = document.getElementById('detailLocation').textContent;
+            var aqi = document.querySelector('#detailAQIDisplay div').textContent;
+            var shareText = `Kualitas udara di ${location}: ${aqi} AQI`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'AeroPredict - Kualitas Udara',
+                    text: shareText,
+                    url: window.location.href
+                });
+            } else {
+                navigator.clipboard.writeText(shareText).then(function() {
+                    alert('Informasi kualitas udara telah disalin ke clipboard!');
+                });
+            }
+        });
+
+        document.getElementById('forecastDetailBtn').addEventListener('click', function() {
+            alert('Fitur forecast akan segera tersedia!');
+        });
+        // Create weather info panel
+        function createWeatherPanel() {
+            var panel = document.createElement('div');
+            panel.id = 'weatherPanel';
+            panel.style.cssText = `
+                position: fixed;
+                top: 100px;
+                right: 20px;
+                width: 300px;
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-radius: 16px;
+                padding: 20px;
+                box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+                z-index: 1000;
+                font-family: 'Inter', Arial, sans-serif;
+                color: #333;
+                display: none;
+                max-height: 70vh;
+                overflow-y: auto;
+            `;
+            
+            panel.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="margin: 0; color: #2c3e50; font-size: 1.2rem;">🌤️ Cuaca & Gempa Indonesia</h3>
+                    <button id="closeWeatherPanel" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #7f8c8d;">&times;</button>
+                </div>
+                <div style="margin-bottom: 16px;">
+                    <button id="showEarthquakeBtn" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; margin-bottom: 8px; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                        🌍 Lihat Data Gempa Terkini
+                    </button>
+                    <button id="showWeatherBtn" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #3498db 0%, #2980b9 100%); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                        🌤️ Lihat Data Cuaca
+                    </button>
+                </div>
+                <div id="weatherContent">
+                    <div style="text-align: center; padding: 20px; color: #7f8c8d;">
+                        <div style="font-size: 3rem; margin-bottom: 10px;">🇮🇩</div>
+                        <p style="margin: 0;">Pilih menu untuk melihat data cuaca atau gempa terkini</p>
+                        <div style="margin-top: 16px; padding: 12px; background: rgba(52, 152, 219, 0.1); border-radius: 8px; font-size: 0.8rem; color: #7f8c8d;">
+                            <div>🌐 Sumber: BMKG via cuaca-gempa-rest-api</div>
+                            <div>📅 Data diperbarui setiap 3 jam</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(panel);
+            
+            // Close panel functionality
+            document.getElementById('closeWeatherPanel').addEventListener('click', function() {
+                panel.style.display = 'none';
+            });
+            
+            // Show earthquake data functionality
+            document.getElementById('showEarthquakeBtn').addEventListener('click', function() {
+                showEarthquakeData();
+            });
+            
+            // Show weather data functionality
+            document.getElementById('showWeatherBtn').addEventListener('click', function() {
+                showWeatherDataOverview();
+            });
+            
+            return panel;
+        }
+
+        // Create weather panel
+        var weatherPanel = createWeatherPanel();
+
+        // Enhanced search feature with Indonesian weather data
+        const searchBox = document.getElementById('searchBox');
+        
+        // Add visual feedback for search box
+        searchBox.addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.style.borderColor = '#667eea';
+                this.style.boxShadow = '0 0 10px rgba(102, 126, 234, 0.3)';
+            } else {
+                this.style.borderColor = '';
+                this.style.boxShadow = '';
+            }
+        });
+        
+        // Add focus/blur effects
+        searchBox.addEventListener('focus', function() {
+            this.style.transform = 'scale(1.02)';
+            this.style.transition = 'all 0.3s ease';
+        });
+        
+        searchBox.addEventListener('blur', function() {
+            this.style.transform = 'scale(1)';
+        });
+        
+        // Add click event for better responsiveness
+        searchBox.addEventListener('click', function() {
+            this.focus();
+            this.select(); // Select all text when clicked
+        });
+        
+        // Enhanced search functionality
+        searchBox.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var val = this.value.trim().toLowerCase();
+                if (!val) {
+                    alert('Masukkan nama kota atau provinsi!');
+                    return;
+                }
+                
+                // Show loading state
+                this.style.background = 'rgba(102, 126, 234, 0.1)';
+                this.placeholder = 'Mencari lokasi...';
+                
+                // Clear previous search marker
+                clearSearchMarker();
+                
+                // Search in Indonesian provinces and cities
+                var found = false;
+                
+                // Check if search matches any province
+                var provinceMap = {
+                    'jakarta': 'dki-jakarta',
+                    'bandung': 'jawa-barat',
+                    'surabaya': 'jawa-timur',
+                    'medan': 'sumatera-utara',
+                    'semarang': 'jawa-tengah',
+                    'palembang': 'sumatera-selatan',
+                    'makassar': 'sulawesi-selatan',
+                    'denpasar': 'bali',
+                    'yogyakarta': 'di-yogyakarta',
+                    'pontianak': 'kalimantan-barat',
+                    'manado': 'sulawesi-utara',
+                    'padang': 'sumatera-barat',
+                    'pekanbaru': 'riau',
+                    'banjarmasin': 'kalimantan-selatan',
+                    'samarinda': 'kalimantan-timur',
+                    'batam': 'kepulauan-riau',
+                    'kupang': 'nusa-tenggara-timur',
+                    'ambon': 'maluku',
+                    'jayapura': 'papua',
+                    'banda aceh': 'aceh',
+                    'pekanbaru': 'riau',
+                    'jambi': 'jambi',
+                    'pangkal pinang': 'bangka-belitung',
+                    'bandar lampung': 'lampung',
+                    'serang': 'banten',
+                    'mataram': 'nusa-tenggara-barat',
+                    'balikpapan': 'kalimantan-timur',
+                    'tarakan': 'kalimantan-utara',
+                    'palu': 'sulawesi-tengah',
+                    'kendari': 'sulawesi-tenggara',
+                    'gorontalo': 'gorontalo',
+                    'mamuju': 'sulawesi-barat',
+                    'ternate': 'maluku-utara',
+                    'manokwari': 'papua-barat'
+                };
+                
+                var provinceSlug = provinceMap[val];
+                if (provinceSlug) {
+                    // Fetch weather data for the found province
+                    fetch('https://cuaca-gempa-rest-api.vercel.app/' + provinceSlug)
+                        .then(response => response.json())
+                        .then(result => {
+                            if (result && result.success && result.data && result.data.length > 0) {
+                                var cityData = result.data[0];
+                                var lat = parseFloat(cityData.latitude);
+                                var lon = parseFloat(cityData.longitude);
+                                
+                                if (!isNaN(lat) && !isNaN(lon)) {
+                                    // Remove previous search marker if exists
+                                    if (window.searchMarker) {
+                                        map.removeLayer(window.searchMarker);
+                                    }
+                                    
+                                    // Create custom search marker
+                                    var searchIcon = L.divIcon({
+                                        className: 'search-marker',
+                                        html: '<div style="background: #ff6b6b; color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);">📍</div>',
+                                        iconSize: [40, 40],
+                                        iconAnchor: [20, 20]
+                                    });
+                                    
+                                    // Add search marker
+                                    window.searchMarker = L.marker([lat, lon], { icon: searchIcon })
+                                        .addTo(map)
+                                        .bindPopup(`
+                                            <div style="text-align: center; padding: 10px;">
+                                                <h3 style="margin: 0 0 10px 0; color: #333;">${cityData.name || val}</h3>
+                                                <p style="margin: 5px 0; color: #666;">📍 ${cityData.latitude}, ${cityData.longitude}</p>
+                                                <p style="margin: 5px 0; color: #667eea;">🔍 Hasil Pencarian</p>
+                                            </div>
+                                        `)
+                                        .openPopup();
+                                    
+                                    // Animate to location with higher zoom
+                                    map.setView([lat, lon], 12, { 
+                                        animate: true,
+                                        duration: 1.5,
+                                        easeLinearity: 0.1
+                                    });
+                                    
+                                    // Show weather panel with detailed info
+                                    showWeatherDetails(cityData, result.data);
+                                    found = true;
+                                    
+                                    // Reset search box
+                                    searchBox.style.background = '';
+                                    searchBox.placeholder = 'Search city/country...';
+                                    searchBox.style.borderColor = '#667eea';
+                                    searchBox.style.boxShadow = '0 0 10px rgba(102, 126, 234, 0.3)';
+                                }
+                            } else {
+                                resetSearchBox();
+                                console.log('Data cuaca tidak tersedia untuk lokasi ini');
+                            }
+                        })
+                        .catch(() => {
+                            console.log('Error fetching weather data');
+                            resetSearchBox();
+                            console.log('Error mengambil data cuaca');
+                        });
+                }
+                
+                if (!found) {
+                    // Fallback to Nominatim search
+                    fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(val + ', Indonesia'))
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.length > 0) {
+                            var lat = parseFloat(data[0].lat);
+                            var lon = parseFloat(data[0].lon);
+                            var locationName = data[0].display_name.split(',')[0];
+                            
+                            // Remove previous search marker if exists
+                            if (window.searchMarker) {
+                                map.removeLayer(window.searchMarker);
+                            }
+                            
+                            // Create custom search marker for Nominatim results
+                            var searchIcon = L.divIcon({
+                                className: 'search-marker',
+                                html: '<div style="background: #4ecdc4; color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);">🔍</div>',
+                                iconSize: [40, 40],
+                                iconAnchor: [20, 20]
+                            });
+                            
+                            // Add search marker
+                            window.searchMarker = L.marker([lat, lon], { icon: searchIcon })
+                                .addTo(map)
+                                .bindPopup(`
+                                    <div style="text-align: center; padding: 10px;">
+                                        <h3 style="margin: 0 0 10px 0; color: #333;">${locationName}</h3>
+                                        <p style="margin: 5px 0; color: #666;">📍 ${lat.toFixed(4)}, ${lon.toFixed(4)}</p>
+                                        <p style="margin: 5px 0; color: #4ecdc4;">🔍 Hasil Pencarian</p>
+                                        <p style="margin: 5px 0; color: #999; font-size: 12px;">${data[0].display_name}</p>
+                                    </div>
+                                `)
+                                .openPopup();
+                            
+                            // Animate to location with higher zoom
+                            map.setView([lat, lon], 12, { 
+                                animate: true,
+                                duration: 1.5,
+                                easeLinearity: 0.1
+                            });
+                            
+                            // Reset search box
+                            resetSearchBox();
+                        } else {
+                            resetSearchBox();
+                            alert('Lokasi tidak ditemukan! Coba cari kota lain.');
+                        }
+                    })
+                    .catch(() => {
+                        resetSearchBox();
+                        alert('Error searching location!');
+                    });
+                }
+            }
+        });
+
+        // Function to reset search box state
+        function resetSearchBox() {
+            const searchBox = document.getElementById('searchBox');
+            searchBox.style.background = '';
+            searchBox.placeholder = 'Search city/country...';
+            searchBox.style.borderColor = '';
+            searchBox.style.boxShadow = '';
+        }
+
+        // Function to clear previous search marker
+        function clearSearchMarker() {
+            if (window.searchMarker) {
+                map.removeLayer(window.searchMarker);
+                window.searchMarker = null;
+            }
+        }
+
+        // Function to explore location when Explore button is clicked
+        function exploreLocation() {
+            const searchBox = document.getElementById('searchBox');
+            const val = searchBox.value.trim().toLowerCase();
+            
+            if (!val) {
+                alert('Masukkan nama kota atau provinsi untuk dijelajahi!');
+                searchBox.focus();
+                return;
+            }
+            
+            // Show loading state on Explore button
+            const exploreBtn = document.getElementById('exploreBtn');
+            const originalText = exploreBtn.innerHTML;
+            exploreBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exploring...';
+            exploreBtn.disabled = true;
+            
+            // Show loading state on search box
+            searchBox.style.background = 'rgba(102, 126, 234, 0.1)';
+            searchBox.placeholder = 'Mencari lokasi...';
+            
+            // Clear previous search marker
+            clearSearchMarker();
+            
+            // Search in Indonesian provinces and cities
+            var found = false;
+            
+            // Check if search matches any province
+            var provinceMap = {
+                'jakarta': 'dki-jakarta',
+                'bandung': 'jawa-barat',
+                'surabaya': 'jawa-timur',
+                'medan': 'sumatera-utara',
+                'semarang': 'jawa-tengah',
+                'palembang': 'sumatera-selatan',
+                'makassar': 'sulawesi-selatan',
+                'denpasar': 'bali',
+                'yogyakarta': 'di-yogyakarta',
+                'pontianak': 'kalimantan-barat',
+                'manado': 'sulawesi-utara',
+                'padang': 'sumatera-barat',
+                'pekanbaru': 'riau',
+                'banjarmasin': 'kalimantan-selatan',
+                'samarinda': 'kalimantan-timur',
+                'batam': 'kepulauan-riau',
+                'kupang': 'nusa-tenggara-timur',
+                'ambon': 'maluku',
+                'jayapura': 'papua',
+                'banda aceh': 'aceh',
+                'jambi': 'jambi',
+                'pangkal pinang': 'bangka-belitung',
+                'bandar lampung': 'lampung',
+                'serang': 'banten',
+                'mataram': 'nusa-tenggara-barat',
+                'balikpapan': 'kalimantan-timur',
+                'tarakan': 'kalimantan-utara',
+                'palu': 'sulawesi-tengah',
+                'kendari': 'sulawesi-tenggara',
+                'gorontalo': 'gorontalo',
+                'mamuju': 'sulawesi-barat',
+                'ternate': 'maluku-utara',
+                'manokwari': 'papua-barat'
+            };
+            
+            var provinceSlug = provinceMap[val];
+            if (provinceSlug) {
+                // Fetch weather data for the found province
+                fetch('https://cuaca-gempa-rest-api.vercel.app/' + provinceSlug)
+                    .then(response => response.json())
+                    .then(result => {
+                        if (result && result.success && result.data && result.data.length > 0) {
+                            var cityData = result.data[0];
+                            var lat = parseFloat(cityData.latitude);
+                            var lon = parseFloat(cityData.longitude);
+                            
+                            if (!isNaN(lat) && !isNaN(lon)) {
+                                // Remove previous search marker if exists
+                                if (window.searchMarker) {
+                                    map.removeLayer(window.searchMarker);
+                                }
+                                
+                                // Create custom search marker
+                                var searchIcon = L.divIcon({
+                                    className: 'search-marker',
+                                    html: '<div style="background: #ff6b6b; color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);">📍</div>',
+                                    iconSize: [40, 40],
+                                    iconAnchor: [20, 20]
+                                });
+                                
+                                // Add search marker
+                                window.searchMarker = L.marker([lat, lon], { icon: searchIcon })
+                                    .addTo(map)
+                                    .bindPopup(`
+                                        <div style="text-align: center; padding: 10px;">
+                                            <h3 style="margin: 0 0 10px 0; color: #333;">${cityData.name || val}</h3>
+                                            <p style="margin: 5px 0; color: #666;">📍 ${cityData.latitude}, ${cityData.longitude}</p>
+                                            <p style="margin: 5px 0; color: #667eea;">🚀 Hasil Explore</p>
+                                        </div>
+                                    `)
+                                    .openPopup();
+                                
+                                // Animate to location with higher zoom
+                                map.setView([lat, lon], 12, { 
+                                    animate: true,
+                                    duration: 1.5,
+                                    easeLinearity: 0.1
+                                });
+                                
+                                // Show weather panel with detailed info
+                                showWeatherDetails(cityData, result.data);
+                                found = true;
+                                
+                                // Reset UI
+                                resetExploreUI();
+                            }
+                        } else {
+                            resetExploreUI();
+                            console.log('Data cuaca tidak tersedia untuk lokasi ini');
+                        }
+                    })
+                    .catch(() => {
+                        console.log('Error fetching weather data');
+                        resetExploreUI();
+                        console.log('Error mengambil data cuaca');
+                    });
+            }
+            
+            if (!found) {
+                // Fallback to Nominatim search
+                fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(val + ', Indonesia'))
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        var lat = parseFloat(data[0].lat);
+                        var lon = parseFloat(data[0].lon);
+                        var locationName = data[0].display_name.split(',')[0];
+                        
+                        // Remove previous search marker if exists
+                        if (window.searchMarker) {
+                            map.removeLayer(window.searchMarker);
+                        }
+                        
+                        // Create custom search marker for Nominatim results
+                        var searchIcon = L.divIcon({
+                            className: 'search-marker',
+                            html: '<div style="background: #4ecdc4; color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 3px solid white; box-shadow: 0 2px 10px rgba(0,0,0,0.3);">🔍</div>',
+                            iconSize: [40, 40],
+                            iconAnchor: [20, 20]
+                        });
+                        
+                        // Add search marker
+                        window.searchMarker = L.marker([lat, lon], { icon: searchIcon })
+                            .addTo(map)
+                            .bindPopup(`
+                                <div style="text-align: center; padding: 10px;">
+                                    <h3 style="margin: 0 0 10px 0; color: #333;">${locationName}</h3>
+                                    <p style="margin: 5px 0; color: #666;">📍 ${lat.toFixed(4)}, ${lon.toFixed(4)}</p>
+                                    <p style="margin: 5px 0; color: #4ecdc4;">🚀 Hasil Explore</p>
+                                    <p style="margin: 5px 0; color: #999; font-size: 12px;">${data[0].display_name}</p>
+                                </div>
+                            `)
+                            .openPopup();
+                        
+                        // Animate to location with higher zoom
+                        map.setView([lat, lon], 12, { 
+                            animate: true,
+                            duration: 1.5,
+                            easeLinearity: 0.1
+                        });
+                        
+                        // Reset UI
+                        resetExploreUI();
+                    } else {
+                        resetExploreUI();
+                        alert('Lokasi tidak ditemukan! Coba cari kota lain.');
+                    }
+                })
+                .catch(() => {
+                    resetExploreUI();
+                    alert('Error searching location!');
+                });
+            }
+        }
+
+        // Function to reset Explore button and search box UI
+        function resetExploreUI() {
+            const exploreBtn = document.getElementById('exploreBtn');
+            const searchBox = document.getElementById('searchBox');
+            
+            // Reset Explore button
+            exploreBtn.innerHTML = '<i class="fas fa-rocket"></i> Explore';
+            exploreBtn.disabled = false;
+            
+            // Reset search box
+            searchBox.style.background = '';
+            searchBox.placeholder = 'Search city/country...';
+            searchBox.style.borderColor = '#667eea';
+            searchBox.style.boxShadow = '0 0 10px rgba(102, 126, 234, 0.3)';
+        }
+
+        // Function to fetch weather data for specific city
+        function fetchCityWeather(province, city) {
+            return fetch('https://cuaca-gempa-rest-api.vercel.app/' + province + '/' + city)
+                .then(response => response.json())
+                .then(result => {
+                    if (result && result.success && result.data) {
+                        return result.data;
+                    }
+                    return null;
+                })
+                .catch(error => {
+                    console.log('Error fetching city weather:', error);
+                    return null;
+                });
+        }
+
+        // Function to show detailed weather information
+        function showWeatherDetails(selectedCity, allCities) {
+            var params = selectedCity.params || [];
+            
+            // Extract weather data
+            var currentTemp = null;
+            var currentWeather = null;
+            var currentHumidity = null;
+            var currentWindSpeed = null;
+            var maxTemp = null;
+            var minTemp = null;
+            
+            // Find temperature data
+            var tempParam = params.find(p => p.id === 't');
+            if (tempParam && tempParam.times && tempParam.times.length > 0) {
+                currentTemp = tempParam.times[0].celcius;
+            }
+            
+            // Find weather condition
+            var weatherParam = params.find(p => p.id === 'weather');
+            if (weatherParam && weatherParam.times && weatherParam.times.length > 0) {
+                currentWeather = weatherParam.times[0].name;
+            }
+            
+            // Find humidity
+            var humidityParam = params.find(p => p.id === 'hu');
+            if (humidityParam && humidityParam.times && humidityParam.times.length > 0) {
+                currentHumidity = humidityParam.times[0].value;
+            }
+            
+            // Find wind speed
+            var windParam = params.find(p => p.id === 'ws');
+            if (windParam && windParam.times && windParam.times.length > 0) {
+                currentWindSpeed = windParam.times[0].kph;
+            }
+            
+            // Find max/min temperatures
+            var maxTempParam = params.find(p => p.id === 'tmax');
+            if (maxTempParam && maxTempParam.times && maxTempParam.times.length > 0) {
+                maxTemp = maxTempParam.times[0].celcius;
+            }
+            
+            var minTempParam = params.find(p => p.id === 'tmin');
+            if (minTempParam && minTempParam.times && minTempParam.times.length > 0) {
+                minTemp = minTempParam.times[0].celcius;
+            }
+            
+            // Get status information
+            var tempStatus = currentTemp ? getTempStatus(currentTemp) : { status: 'N/A', color: '#7f8c8d', icon: '❓' };
+            var airQuality = getAirQualityStatus(currentWeather, currentHumidity, currentWindSpeed);
+            var weatherDesc = getWeatherDescription(currentWeather);
+            
+            // Create detailed weather content
+            var weatherContent = document.getElementById('weatherContent');
+            weatherContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 8px 0; color: #2c3e50; font-size: 1.4rem;">${selectedCity.description}</h2>
+                    <p style="margin: 0 0 16px 0; color: #7f8c8d; font-size: 0.9rem;">${selectedCity.domain}</p>
+                    <div style="font-size: 3rem; margin-bottom: 16px;">${weatherDesc.icon}</div>
+                    <div style="font-size: 2.5rem; font-weight: bold; color: ${tempStatus.color}; margin-bottom: 8px;">${currentTemp || 'N/A'}</div>
+                    <div style="color: #7f8c8d; font-size: 1.1rem;">${currentWeather || 'N/A'}</div>
+                </div>
+                
+                <!-- Status Overview -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                    <div style="background: rgba(52, 152, 219, 0.1); border-radius: 12px; padding: 12px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 4px;">${tempStatus.icon}</div>
+                        <div style="font-size: 0.8rem; color: #7f8c8d; margin-bottom: 4px;">Status Suhu</div>
+                        <div style="font-weight: 600; color: ${tempStatus.color}; font-size: 0.9rem;">${tempStatus.status}</div>
+                    </div>
+                    <div style="background: rgba(231, 76, 60, 0.1); border-radius: 12px; padding: 12px; text-align: center;">
+                        <div style="font-size: 1.5rem; margin-bottom: 4px;">${airQuality.icon}</div>
+                        <div style="font-size: 0.8rem; color: #7f8c8d; margin-bottom: 4px;">Kualitas Udara</div>
+                        <div style="font-weight: 600; color: ${airQuality.color}; font-size: 0.9rem;">${airQuality.status}</div>
+                    </div>
+                </div>
+                
+                <!-- Weather Description -->
+                <div style="background: rgba(39, 174, 96, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">🌤️ Deskripsi Cuaca</h4>
+                    <div style="font-size: 0.9rem; color: #7f8c8d; line-height: 1.5;">${weatherDesc.desc}</div>
+                </div>
+                
+                <!-- Air Quality Details -->
+                <div style="background: rgba(231, 76, 60, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">😷 Kondisi Udara</h4>
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+                        <span style="font-size: 2rem;">${airQuality.icon}</span>
+                        <div>
+                            <div style="font-weight: 600; color: ${airQuality.color}; font-size: 1.1rem;">${airQuality.status}</div>
+                            <div style="font-size: 0.8rem; color: #7f8c8d;">${airQuality.description}</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Technical Details -->
+                <div style="background: rgba(155, 89, 182, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">📊 Detail Teknis</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.9rem;">
+                        <div><strong>Suhu Maks:</strong> ${maxTemp || 'N/A'}</div>
+                        <div><strong>Suhu Min:</strong> ${minTemp || 'N/A'}</div>
+                        <div><strong>Kelembapan:</strong> ${currentHumidity || 'N/A'}</div>
+                        <div><strong>Kecepatan Angin:</strong> ${currentWindSpeed ? currentWindSpeed + ' km/h' : 'N/A'}</div>
+                    </div>
+                </div>
+                
+                <!-- Other Cities -->
+                <div style="background: rgba(52, 152, 219, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">🏙️ Kota Lain di ${selectedCity.domain}</h4>
+                    <div style="max-height: 120px; overflow-y: auto;">
+                        ${allCities.slice(0, 5).map(city => {
+                            var cityTemp = null;
+                            var cityWeather = null;
+                            if (city.params) {
+                                var cityTempParam = city.params.find(p => p.id === 't');
+                                var cityWeatherParam = city.params.find(p => p.id === 'weather');
+                                if (cityTempParam && cityTempParam.times && cityTempParam.times[0]) {
+                                    cityTemp = cityTempParam.times[0].celcius;
+                                }
+                                if (cityWeatherParam && cityWeatherParam.times && cityWeatherParam.times[0]) {
+                                    cityWeather = cityWeatherParam.times[0].name;
+                                }
+                            }
+                            var cityTempStatus = cityTemp ? getTempStatus(cityTemp) : { status: 'N/A', color: '#7f8c8d', icon: '❓' };
+                            return `
+                                <div style="padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.1); font-size: 0.85rem; display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 1rem;">${cityTempStatus.icon}</span>
+                                    <div style="flex: 1;">
+                                        <strong>${city.description}</strong>
+                                        ${cityTemp ? ` - ${cityTemp}°C` : ''}
+                                    </div>
+                                    <div style="font-size: 0.7rem; color: ${cityTempStatus.color}; font-weight: 600;">${cityTempStatus.status}</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 16px; padding: 12px; background: rgba(241, 196, 15, 0.1); border-radius: 8px; font-size: 0.8rem; color: #7f8c8d;">
+                    <div>🌐 Sumber: BMKG via cuaca-gempa-rest-api</div>
+                    <div>📅 Data diperbarui setiap 3 jam</div>
+                </div>
+            `;
+            
+            weatherPanel.style.display = 'block';
+        }
+
+        // Function to show earthquake data
+        function showEarthquakeData() {
+            fetch('https://cuaca-gempa-rest-api.vercel.app/quake')
+                .then(response => response.json())
+                .then(result => {
+                    if (result && result.success && result.data) {
+                        var quakeData = result.data;
+                        var weatherContent = document.getElementById('weatherContent');
+                        
+                        weatherContent.innerHTML = `
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <h2 style="margin: 0 0 8px 0; color: #e74c3c; font-size: 1.4rem;">🌍 Gempa Terkini</h2>
+                                <div style="font-size: 3rem; margin-bottom: 16px;">${quakeData.magnitude >= 7 ? '🔴' : quakeData.magnitude >= 6 ? '🟠' : quakeData.magnitude >= 5 ? '🟡' : '🟢'}</div>
+                                <div style="font-size: 2.5rem; font-weight: bold; color: #e74c3c; margin-bottom: 8px;">Magnitude ${quakeData.magnitude}</div>
+                                <div style="color: #7f8c8d; font-size: 1.1rem;">${quakeData.tanggal} - ${quakeData.jam}</div>
+                            </div>
+                            
+                            <div style="background: rgba(231, 76, 60, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                                <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">📊 Detail Gempa</h4>
+                                <div style="display: grid; gap: 8px; font-size: 0.9rem;">
+                                    <div><strong>Kedalaman:</strong> ${quakeData.kedalaman}</div>
+                                    <div><strong>Koordinat:</strong> ${quakeData.lintang} - ${quakeData.bujur}</div>
+                                    <div><strong>Lokasi:</strong> ${quakeData.wilayah}</div>
+                                    <div><strong>Potensi:</strong> ${quakeData.potensi}</div>
+                                    <div><strong>Dirasakan:</strong> ${quakeData.dirasakan}</div>
+                                </div>
+                            </div>
+                            
+                            <div style="background: rgba(52, 152, 219, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                                <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">🎯 Kategori Gempa</h4>
+                                <div style="font-size: 0.9rem;">
+                                    ${quakeData.magnitude >= 7 ? 
+                                        '<div style="color: #e74c3c;">🔴 <strong>Gempa Besar</strong> - Berpotensi merusak</div>' :
+                                        quakeData.magnitude >= 6 ? 
+                                        '<div style="color: #f39c12;">🟠 <strong>Gempa Kuat</strong> - Berpotensi merusak ringan</div>' :
+                                        quakeData.magnitude >= 5 ? 
+                                        '<div style="color: #f1c40f;">🟡 <strong>Gempa Sedang</strong> - Terasa oleh banyak orang</div>' :
+                                        '<div style="color: #27ae60;">🟢 <strong>Gempa Kecil</strong> - Terasa oleh beberapa orang</div>'
+                                    }
+                                </div>
+                            </div>
+                            
+                            <div style="text-align: center; margin-top: 16px; padding: 12px; background: rgba(241, 196, 15, 0.1); border-radius: 8px; font-size: 0.8rem; color: #7f8c8d;">
+                                <div>🌐 Sumber: BMKG via cuaca-gempa-rest-api</div>
+                                <div>⏰ Data diperbarui real-time</div>
+                            </div>
+                        `;
+                        
+                        weatherPanel.style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.log('Error fetching earthquake data:', error);
+                });
+        }
+
+        // Function to show weather data overview
+        function showWeatherDataOverview() {
+            var weatherContent = document.getElementById('weatherContent');
+            
+            weatherContent.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h2 style="margin: 0 0 8px 0; color: #3498db; font-size: 1.4rem;">🌤️ Cuaca Indonesia</h2>
+                    <div style="font-size: 3rem; margin-bottom: 16px;">🇮🇩</div>
+                    <div style="color: #7f8c8d; font-size: 1.1rem;">Data cuaca 34 provinsi</div>
+                </div>
+                
+                <div style="background: rgba(52, 152, 219, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">📍 Cara Menggunakan</h4>
+                    <div style="font-size: 0.9rem; line-height: 1.6;">
+                        <div style="margin-bottom: 8px;">1. <strong>Klik marker</strong> di peta untuk melihat detail cuaca</div>
+                        <div style="margin-bottom: 8px;">2. <strong>Gunakan search box</strong> untuk mencari kota</div>
+                        <div style="margin-bottom: 8px;">3. <strong>Marker warna</strong> menunjukkan suhu:</div>
+                        <div style="margin-left: 20px; margin-bottom: 4px;">🔴 Panas (≥30°C)</div>
+                        <div style="margin-left: 20px; margin-bottom: 4px;">🟠 Hangat (25-29°C)</div>
+                        <div style="margin-left: 20px; margin-bottom: 4px;">🟢 Sejuk (20-24°C)</div>
+                        <div style="margin-left: 20px;">🔵 Dingin (<20°C)</div>
+                    </div>
+                </div>
+                
+                <div style="background: rgba(39, 174, 96, 0.1); border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="margin: 0 0 12px 0; color: #2c3e50; font-size: 1rem;">🏙️ Kota yang Tersedia</h4>
+                    <div style="max-height: 150px; overflow-y: auto; font-size: 0.85rem;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+                            <div>Jakarta, Bandung, Surabaya</div>
+                            <div>Medan, Semarang, Palembang</div>
+                            <div>Makassar, Denpasar, Yogyakarta</div>
+                            <div>Pontianak, Manado, Padang</div>
+                            <div>Pekanbaru, Banjarmasin, Samarinda</div>
+                            <div>Batam, Kupang, Ambon, Jayapura</div>
+                            <div>Banda Aceh, Jambi, Lampung</div>
+                            <div>Serang, Mataram, Balikpapan</div>
+                            <div>Tarakan, Palu, Kendari</div>
+                            <div>Gorontalo, Mamuju, Ternate</div>
+                            <div>Manokwari, dan kota lainnya</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 16px; padding: 12px; background: rgba(241, 196, 15, 0.1); border-radius: 8px; font-size: 0.8rem; color: #7f8c8d;">
+                    <div>🌐 Sumber: BMKG via cuaca-gempa-rest-api</div>
+                    <div>📅 Data diperbarui setiap 3 jam</div>
+                </div>
+            `;
+            
+            weatherPanel.style.display = 'block';
+        }
+    </script>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Login</h2>
+                <span class="close" onclick="closeLoginModal()">&times;</span>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email (email bebas)</label>
+                    <input type="email" id="loginEmail" name="email" placeholder="Masukkan email bebas" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" name="password" required>
+                </div>
+                <button type="submit" class="submit-btn">Login</button>
+                <p class="modal-switch">
+                    Don't have an account? 
+                    <a href="#" onclick="switchToSignup()">Sign up here</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sign Up Modal -->
+    <div id="signupModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Sign Up</h2>
+                <span class="close" onclick="closeSignupModal()">&times;</span>
+            </div>
+            <form id="signupForm">
+                <div class="form-group">
+                    <label for="signupName">Full Name</label>
+                    <input type="text" id="signupName" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupEmail">Email (email bebas)</label>
+                    <input type="email" id="signupEmail" name="email" placeholder="Masukkan email bebas" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupPassword">Password</label>
+                    <input type="password" id="signupPassword" name="password" required>
+                </div>
+                <div class="form-group">
+                    <label for="signupConfirmPassword">Confirm Password</label>
+                    <input type="password" id="signupConfirmPassword" name="confirmPassword" required>
+                </div>
+                <button type="submit" class="submit-btn">Sign Up</button>
+                <p class="modal-switch">
+                    Already have an account? 
+                    <a href="#" onclick="switchToLogin()">Login here</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auth System Script -->
+    <script src="auth-system.js"></script>
+    
+    <!-- Dashboard Specific Auth Logic -->
+    <script>
+        // Dashboard specific authentication logic
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔐 Dashboard auth system initialized');
+            
+            // Clear any existing login state if needed
+            const isLoggedIn = localStorage.getItem('isLoggedIn');
+            const userData = localStorage.getItem('aeroPredictUser');
+            
+            console.log('🔍 Initial login state:', isLoggedIn);
+            console.log('🔍 User data:', userData);
+            
+            // If no user data exists, ensure isLoggedIn is false
+            if (!userData && isLoggedIn !== 'false') {
+                localStorage.setItem('isLoggedIn', 'false');
+                console.log('🔧 Reset login state to false');
+            }
+            
+            // Check login status and update UI immediately
+            updateDashboardAuthUI();
+            
+            // Also check again after a short delay to ensure auth system is loaded
+            setTimeout(() => {
+                updateDashboardAuthUI();
+            }, 100);
+            
+            // Check again after 500ms to be sure
+            setTimeout(() => {
+                updateDashboardAuthUI();
+            }, 500);
+            
+            // Listen for storage changes (when user logs in/out from other tabs)
+            window.addEventListener('storage', function(e) {
+                if (e.key === 'isLoggedIn') {
+                    console.log('🔄 Storage changed, updating UI');
+                    updateDashboardAuthUI();
+                }
+            });
+            
+            // Force update every 2 seconds to ensure UI is correct
+            setInterval(() => {
+                updateDashboardAuthUI();
+            }, 2000);
+            
+            // Add manual force update function
+            window.forceUpdateDashboard = function() {
+                console.log('🔄 Manual force update triggered');
+                updateDashboardAuthUI();
+            };
+            
+            // Debug function removed for cleaner code
+            
+            // Debug functions removed for cleaner code
+        });
+
+        function updateDashboardAuthUI() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+            const authButtons = document.getElementById('authButtons');
+            const mainNav = document.getElementById('mainNav');
+            const restrictedNavs = document.querySelectorAll('.restricted-nav');
+            
+            console.log('🔍 Dashboard Auth Check:', {
+                isLoggedIn: isLoggedIn,
+                authButtonsFound: !!authButtons,
+                mainNavFound: !!mainNav,
+                restrictedNavsCount: restrictedNavs.length,
+                localStorage: localStorage.getItem('isLoggedIn'),
+                userData: localStorage.getItem('aeroPredictUser')
+            });
+            
+            // Debug: List all restricted nav elements
+            console.log('🔍 Restricted Nav Elements:');
+            restrictedNavs.forEach((link, index) => {
+                console.log(`${index + 1}. ${link.textContent.trim()} - Display: ${link.style.display}, Class: ${link.className}`);
+            });
+            
+            if (isLoggedIn) {
+                // User is logged in - show all navigation
+                if (authButtons) {
+                    authButtons.style.display = 'none';
+                    console.log('🔓 Auth buttons hidden');
+                }
+                if (mainNav) mainNav.style.display = 'flex';
+                
+                // Enable all navigation links with aggressive approach
+                restrictedNavs.forEach((link, index) => {
+                    console.log(`🔓 Enabling menu ${index + 1}:`, link.textContent.trim());
+                    console.log(`   Before - Display: ${link.style.display}, Class: ${link.className}`);
+                    
+                    // Multiple approaches to ensure visibility
+                    link.style.display = 'inline-block !important';
+                    link.style.opacity = '1 !important';
+                    link.style.visibility = 'visible !important';
+                    link.style.pointerEvents = 'auto !important';
+                    link.style.cursor = 'pointer !important';
+                    link.style.maxHeight = 'none !important';
+                    link.style.overflow = 'visible !important';
+                    link.classList.remove('restricted-nav');
+                    
+                    // Force remove any hiding classes
+                    link.classList.remove('hidden');
+                    link.classList.remove('invisible');
+                    
+                    // Set attributes
+                    link.setAttribute('style', link.getAttribute('style') + '; display: inline-block !important; opacity: 1 !important; visibility: visible !important;');
+                    
+                    console.log(`   After - Display: ${link.style.display}, Class: ${link.className}`);
+                    console.log(`✅ Menu ${index + 1} enabled:`, link.textContent.trim());
+                });
+                
+                // Also try to find and show all nav links that might be hidden
+                const allNavLinks = document.querySelectorAll('nav a');
+                allNavLinks.forEach((link, index) => {
+                    if (link.textContent.includes('Healthy') || 
+                        link.textContent.includes('Air Quality') || 
+                        link.textContent.includes('ChatBot') || 
+                        link.textContent.includes('About Us') || 
+                        link.textContent.includes('News')) {
+                        console.log(`🔧 Force showing nav link ${index + 1}:`, link.textContent.trim());
+                        link.style.display = 'inline-block !important';
+                        link.style.visibility = 'visible !important';
+                        link.style.opacity = '1 !important';
+                        link.style.pointerEvents = 'auto !important';
+                        link.style.cursor = 'pointer !important';
+                        
+                        // Remove any click prevention
+                        link.onclick = null;
+                        link.removeAttribute('onclick');
+                        
+                        // Ensure the link works
+                        if (link.href) {
+                            console.log(`🔗 Link ${index + 1} href:`, link.href);
+                        }
+                    }
+                });
+                
+                // Force enable all navigation links
+                const allNavElements = document.querySelectorAll('nav a');
+                allNavElements.forEach((link, index) => {
+                    console.log(`🔗 Checking nav link ${index + 1}:`, link.textContent.trim());
+                    link.style.pointerEvents = 'auto';
+                    link.style.cursor = 'pointer';
+                    link.style.opacity = '1';
+                    link.style.display = 'inline-block';
+                    
+                    // Remove any event listeners that might prevent clicking
+                    link.onclick = null;
+                    
+                    // Ensure href is working
+                    if (link.getAttribute('href')) {
+                        console.log(`✅ Link ${index + 1} is clickable:`, link.getAttribute('href'));
+                    }
+                });
+                
+                console.log('✅ Dashboard: User logged in - all features enabled');
+            } else {
+                // User not logged in - show auth buttons and hide restricted navigation
+                if (authButtons) {
+                    authButtons.style.display = 'flex';
+                    console.log('🔒 Auth buttons shown');
+                }
+                if (mainNav) mainNav.style.display = 'flex';
+                
+                // Hide restricted navigation links completely
+                restrictedNavs.forEach((link, index) => {
+                    link.style.display = 'none';
+                    link.style.visibility = 'hidden';
+                    link.style.opacity = '0';
+                    link.style.pointerEvents = 'none';
+                    console.log(`🔒 Menu ${index + 1} hidden:`, link.textContent);
+                });
+                
+                console.log('🔒 Dashboard: User not logged in - restricted features hidden');
+            }
+        }
+
+        // Override auth system functions to update dashboard UI
+        const originalLogin = window.loginUser;
+        const originalSignup = window.signupUser;
+        const originalLogout = window.logout;
+
+        window.loginUser = function(email, password) {
+            console.log('🔄 Dashboard: Login attempt detected');
+            if (originalLogin) {
+                const result = originalLogin(email, password);
+                if (result) {
+                    console.log('✅ Dashboard: Login successful, updating UI');
+                    updateDashboardAuthUI();
+                }
+                return result;
+            }
+            return false;
+        };
+
+        window.signupUser = function(name, email, password) {
+            console.log('🔄 Dashboard: Signup attempt detected');
+            if (originalSignup) {
+                const result = originalSignup(name, email, password);
+                if (result) {
+                    console.log('✅ Dashboard: Signup successful, updating UI');
+                    updateDashboardAuthUI();
+                }
+                return result;
+            }
+            return false;
+        };
+
+        window.logout = function() {
+            console.log('🔄 Dashboard: Logout detected');
+            if (originalLogout) {
+                originalLogout();
+                updateDashboardAuthUI();
+            }
+        };
+
+        // Listen for successful login/signup from auth-system.js
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'isLoggedIn' && e.newValue === 'true') {
+                console.log('🔄 Dashboard: Login detected via storage change');
+                setTimeout(updateDashboardAuthUI, 100);
+            } else if (e.key === 'isLoggedIn' && e.newValue === 'false') {
+                console.log('🔄 Dashboard: Logout detected via storage change');
+                setTimeout(updateDashboardAuthUI, 100);
+            }
+        });
+    </script>
+</body>
+</html>
